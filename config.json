@@ -1,0 +1,66 @@
+{
+  "_readme": "MacIndex config. Edit by hand, or use the hidden /admin and /export commands (see README). {query} is replaced with the URL-encoded search text. CHANGE THE PIN BEFORE DEPLOYING. It is visible to anyone who opens config.json, so it only deters casual tampering.",
+  "pin": "1234",
+  "cse": {
+    "software": {
+      "cx": "PASTE_SOFTWARE_CX_ID_HERE",
+      "domains": [
+        "github.com",
+        "formulae.brew.sh",
+        "macupdate.com",
+        "apps.apple.com",
+        "setapp.com"
+      ]
+    },
+    "games": {
+      "cx": "PASTE_GAMES_CX_ID_HERE",
+      "domains": [
+        "store.steampowered.com",
+        "gog.com",
+        "itch.io",
+        "macsourceports.com",
+        "macintoshgarden.org",
+        "apps.apple.com"
+      ]
+    }
+  },
+  "filters": {
+    "software": [
+      { "label": "All", "term": "" },
+      { "label": "Apple Silicon", "term": "apple silicon" },
+      { "label": "Intel", "term": "intel" },
+      { "label": "Audio / Video", "term": "audio video" },
+      { "label": "Utilities", "term": "utility" },
+      { "label": "Open Source", "term": "open source" }
+    ],
+    "games": [
+      { "label": "All", "term": "" },
+      { "label": "Native / Apple Silicon", "term": "apple silicon native" },
+      { "label": "Wine / CrossOver", "term": "crossover wine" },
+      { "label": "Retro", "term": "retro classic" },
+      { "label": "Indie", "term": "indie" },
+      { "label": "Source Ports", "term": "source port" }
+    ]
+  },
+  "suggestions": {
+    "software": ["Raycast", "OBS Studio", "VLC", "Rectangle", "Blender"],
+    "games": ["Baldur's Gate 3", "Stardew Valley", "Hades", "Disco Elysium", "Doom"]
+  },
+  "sources": {
+    "software": [
+      { "name": "Homebrew", "url": "https://formulae.brew.sh/search?q={query}", "login": false },
+      { "name": "MacUpdate", "url": "https://www.macupdate.com/find/mac/{query}", "login": false },
+      { "name": "Mac App Store", "url": "https://www.google.com/search?q=site%3Aapps.apple.com+{query}+mac", "login": false },
+      { "name": "GitHub Releases", "url": "https://github.com/search?q={query}+macos&type=repositories", "login": false },
+      { "name": "Setapp", "url": "https://www.google.com/search?q=site%3Asetapp.com+{query}", "login": false }
+    ],
+    "games": [
+      { "name": "Steam", "url": "https://store.steampowered.com/search/?term={query}&os=mac", "login": false },
+      { "name": "GOG", "url": "https://www.gog.com/en/games?query={query}&systems=osx", "login": false },
+      { "name": "itch.io", "url": "https://itch.io/search?q={query}", "login": false },
+      { "name": "Mac Source Ports", "url": "https://www.macsourceports.com/?s={query}", "login": false },
+      { "name": "Macintosh Garden", "url": "https://macintoshgarden.org/search/node/{query}", "login": false },
+      { "name": "Mac App Store", "url": "https://www.google.com/search?q=site%3Aapps.apple.com+{query}+mac+game", "login": false }
+    ]
+  }
+}
