@@ -1,26 +1,41 @@
 {
-  "_readme": "MacIndex config. Edit by hand, or use the hidden /admin and /export commands (see README). {query} is replaced with the URL-encoded search text. CHANGE THE PIN BEFORE DEPLOYING. It is visible to anyone who opens config.json, so it only deters casual tampering.",
   "pin": "9102",
   "cse": {
     "software": {
       "cx": "8469538cfa2ee4ef1",
       "domains": [
-        "github.com",
-        "formulae.brew.sh",
-        "macupdate.com",
-        "apps.apple.com",
-        "setapp.com"
+        "github.com/iCHAIT/awesome-macOS",
+        "opensource.apple.com",
+        "github.com/jaywcjlove/awesome-mac",
+        "github.com/serhii-londar/open-source-mac-os-apps",
+        "macmenubar.com",
+        "brew.sh",
+        "github.com/Homebrew/BrewUI",
+        "github.com/buresdv/Cork",
+        "github.com/alielsokary/CaskHub",
+        "www.munki.org/munki",
+        "macapps.link/en",
+        "applite.app",
+        "thriftmac.com",
+        "sindresorhus.com/apps/free"
       ]
     },
     "games": {
       "cx": "e2a4b264760734ef8",
       "domains": [
-        "store.steampowered.com",
-        "gog.com",
-        "itch.io",
-        "macsourceports.com",
-        "macintoshgarden.org",
-        "apps.apple.com"
+        "www.codeweavers.com/compatibility",
+        "applegamingwiki.com",
+        "macgamingdb.app",
+        "www.macsourceports.com",
+        "www.portingkit.com",
+        "www.playonmac.com/en",
+        "github.com/gauthierpiarrette/highball",
+        "github.com/Sikarugir-App/Sikarugir",
+        "heroicgameslauncher.com",
+        "getmythic.app",
+        "github.com/Stallion77RepoOfficial/MetalGoose",
+        "www.reddit.com/r/macgaming",
+        "cemu.emiyl.com"
       ]
     }
   },
@@ -43,24 +58,81 @@
     ]
   },
   "suggestions": {
-    "software": ["Raycast", "OBS Studio", "VLC", "Rectangle", "Blender"],
-    "games": ["Baldur's Gate 3", "Stardew Valley", "Hades", "Disco Elysium", "Doom"]
+    "software": [
+      "Raycast",
+      "OBS Studio",
+      "VLC",
+      "Rectangle",
+      "Blender"
+    ],
+    "games": [
+      "Baldur's Gate 3",
+      "Stardew Valley",
+      "Hades",
+      "Disco Elysium",
+      "Doom"
+    ]
   },
   "sources": {
     "software": [
-      { "name": "Homebrew", "url": "https://formulae.brew.sh/search?q={query}", "login": false },
-      { "name": "MacUpdate", "url": "https://www.macupdate.com/find/mac/{query}", "login": false },
-      { "name": "Mac App Store", "url": "https://www.google.com/search?q=site%3Aapps.apple.com+{query}+mac", "login": false },
-      { "name": "GitHub Releases", "url": "https://github.com/search?q={query}+macos&type=repositories", "login": false },
-      { "name": "Setapp", "url": "https://www.google.com/search?q=site%3Asetapp.com+{query}", "login": false }
+      {
+        "name": "Homebrew",
+        "url": "https://formulae.brew.sh/search?q={query}",
+        "login": false
+      },
+      {
+        "name": "MacUpdate",
+        "url": "https://www.macupdate.com/find/mac/{query}",
+        "login": false
+      },
+      {
+        "name": "Mac App Store",
+        "url": "https://www.google.com/search?q=site%3Aapps.apple.com+{query}+mac",
+        "login": false
+      },
+      {
+        "name": "GitHub Releases",
+        "url": "https://github.com/search?q={query}+macos&type=repositories",
+        "login": false
+      },
+      {
+        "name": "Setapp",
+        "url": "https://www.google.com/search?q=site%3Asetapp.com+{query}",
+        "login": false
+      }
     ],
     "games": [
-      { "name": "Steam", "url": "https://store.steampowered.com/search/?term={query}&os=mac", "login": false },
-      { "name": "GOG", "url": "https://www.gog.com/en/games?query={query}&systems=osx", "login": false },
-      { "name": "itch.io", "url": "https://itch.io/search?q={query}", "login": false },
-      { "name": "Mac Source Ports", "url": "https://www.macsourceports.com/?s={query}", "login": false },
-      { "name": "Macintosh Garden", "url": "https://macintoshgarden.org/search/node/{query}", "login": false },
-      { "name": "Mac App Store", "url": "https://www.google.com/search?q=site%3Aapps.apple.com+{query}+mac+game", "login": false }
+      {
+        "name": "Steam",
+        "url": "https://store.steampowered.com/search/?term={query}&os=mac",
+        "login": false
+      },
+      {
+        "name": "GOG",
+        "url": "https://www.gog.com/en/games?query={query}&systems=osx",
+        "login": false
+      },
+      {
+        "name": "itch.io",
+        "url": "https://itch.io/search?q={query}",
+        "login": false
+      },
+      {
+        "name": "Mac Source Ports",
+        "url": "https://www.macsourceports.com/?s={query}",
+        "login": false
+      },
+      {
+        "name": "Macintosh Garden",
+        "url": "https://macintoshgarden.org/search/node/{query}",
+        "login": false
+      },
+      {
+        "name": "Mac App Store",
+        "url": "https://www.google.com/search?q=site%3Aapps.apple.com+{query}+mac+game",
+        "login": false
+      }
     ]
   }
 }
+
