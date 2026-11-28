@@ -1,18 +1,6 @@
-/* ==========================================================================
-   MacIndex — app.js
-   Vanilla ES2020, no build step.
-
-   Sections
-     1. Constants, state, tiny helpers
-     2. Config load / merge / persist (config.json + localStorage overrides)
-     3. URL helpers (TEST -> {query} converter, auto-naming)
-     4. URL query sync
-     5. Rendering (chips, direct search bar, sources modal)
-     6. Google CSE loader (swaps between the two engine IDs)
-     7. Secret slash-command engine
-     8. Admin (Source Manager) drawer
-     9. Keyboard shortcuts + event wiring + init
-   ========================================================================== */
+/* MacIndex
+   app.js — plain JavaScript, no build step.
+   */
 (() => {
   'use strict';
 
@@ -28,13 +16,13 @@
   const AVATAR_COLORS = ['#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#06B6D4', '#EF4444', '#6366F1'];
 
   const state = {
-    base: null,      // config.json exactly as shipped
-    cfg: null,       // effective config (base + localStorage overrides)
+    base: null,      // Default config
+    cfg: null,       // Current config
     tab: 'software',
     q: '',
     filter: 0,       // index into filters[tab]
     peek: false,     // show direct bar in hero state (after /add)
-    draft: null      // working copy inside the admin drawer
+    draft: null      // Unsaved admin changes
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -43,7 +31,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const slug = (s) => lc(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  /* Tiny DOM builder. Text always goes in as text nodes (no innerHTML). */
+  /* Create elements and add text safely without using innerHTML. */
   function h(tag, props = {}, ...kids) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -125,9 +113,8 @@
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (_) { return null; }
   }
 
-  /* base + overrides. Items that exist only in the shipped config.json (and
-     were not deliberately removed) are appended, so new defaults you commit
-     later still show up on browsers that already have local edits. */
+  /* Merge saved browser changes with the defaults from config.json.
+     New default sources are kept unless the user removed them locally. */
   function buildCfg(base, ov) {
     const cfg = clone(base);
     if (!ov) return cfg;
@@ -153,7 +140,7 @@
     normalizeConfig(state.cfg);
   }
 
-  /* Save only what differs from config.json. */
+  /* Save only changes from the default config. */
   function persist() {
     const { base, cfg } = state;
     const ov = {};
@@ -222,12 +209,8 @@
     return core.split(/[-_]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Source';
   }
 
-  /* Turns a pasted "I searched for TEST" URL into a {query} template.
-       1. already has {query}             -> kept
-       2. contains TEST (any case)        -> every TEST becomes {query}
-       3. has ?q= ?s= ?query= … param     -> that value becomes {query}
-       4. nothing recognisable            -> falls back to a site: web search
-     Only the part after the host is touched, so "latest.com" stays intact. */
+  /* Convert a site's search URL into a template that accepts {query}.
+     If the URL can't be converted, use a Google site search instead. */
   function convertTemplate(input) {
     let raw = String(input || '').trim();
     if (!raw) return { error: 'Paste a URL first.' };
@@ -258,8 +241,7 @@
         }
       }
     }
-
-    if (!out) {
+         if (!out) {
       const host = new URL(head).hostname.replace(/^www\./, '');
       out = 'https://www.google.com/search?q=site%3A' + encodeURIComponent(host) + '+{query}';
       how = 'No TEST or search parameter found, so it uses a site: web search instead. For true on-site search, search for TEST on the site and paste that URL.';
@@ -495,7 +477,7 @@
             });
             clearTimeout(timer);
             cseCurrentCx = cx;
-            resolve();
+                         resolve();
           } catch (e) { clearTimeout(timer); reject(e); }
         }
       };
@@ -558,7 +540,7 @@
     } catch (err) {
       if (token !== cseToken) return;
       setCseLoading(false);
-      /* Swapping engines in place failed once: do a clean reload (guarded against loops). */
+      /* If switching search engines fails, try one clean reload. */
       let already = false;
       try { already = !!sessionStorage.getItem('macindex.reloaded'); sessionStorage.setItem('macindex.reloaded', '1'); } catch (_) { already = true; }
       if (!already) { location.reload(); return; }
@@ -735,8 +717,7 @@
     body.replaceChildren(...cards);
     body.scrollTop = keep;
   }
-
-  function tabCard(t) {
+     function tabCard(t) {
     const d = state.draft;
     const list = d.sources[t];
 
@@ -874,7 +855,7 @@
 
     $('#btnSources').addEventListener('click', () => { renderSourcesModal(); $('#sourcesModal').showModal(); });
 
-    /* dialogs: close on backdrop click or [data-close] */
+    /* Close dialogs when the backdrop or a close button is clicked. */
     document.addEventListener('click', (e) => {
       if (e.target instanceof HTMLDialogElement && e.target.open) e.target.close();
       const c = e.target.closest && e.target.closest('[data-close]');
@@ -905,7 +886,7 @@
       }
     });
 
-    /* global shortcuts */
+    /* Keyboard shortcuts */
     document.addEventListener('keydown', (e) => {
       const anyDialog = document.querySelector('dialog[open]');
 
@@ -967,7 +948,7 @@
     renderSourcesModal();
   }
 
-  /* Tiny test hook (pure helpers only). */
+  /* Expose helper functions for tests. */
   window.__macindex = { convertTemplate, autoName, buildUrl, buildCfg, normalizeConfig };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
