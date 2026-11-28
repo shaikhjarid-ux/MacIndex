@@ -1,9 +1,9 @@
 {
   "_readme": "MacIndex config. Edit by hand, or use the hidden /admin and /export commands (see README). {query} is replaced with the URL-encoded search text. CHANGE THE PIN BEFORE DEPLOYING. It is visible to anyone who opens config.json, so it only deters casual tampering.",
-  "pin": "1234",
+  "pin": "9102",
   "cse": {
     "software": {
-      "cx": "PASTE_SOFTWARE_CX_ID_HERE",
+      "cx": ""cx": "8469538cfa2ee4ef1",",
       "domains": [
         "github.com",
         "formulae.brew.sh",
@@ -13,7 +13,7 @@
       ]
     },
     "games": {
-      "cx": "PASTE_GAMES_CX_ID_HERE",
+      "cx": ""cx": "e2a4b264760734ef8",",
       "domains": [
         "store.steampowered.com",
         "gog.com",
