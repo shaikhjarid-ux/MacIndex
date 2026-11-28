@@ -574,7 +574,7 @@
     syncInputUi();
 
     if (args[0] !== state.cfg.pin) { toast('Invalid command.', 'err'); return; }
-    const rest = args.slice(1);
+    const rest = args;
 
     switch (cmd) {
       case 'add': return cmdAdd(rest);
