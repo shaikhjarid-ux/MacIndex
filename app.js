@@ -1,0 +1,770 @@
+/* ==========================================================================
+   MacIndex — app.js
+   Vanilla ES2020, no build step. Pure helpers live in lib.js.
+
+     1. State and small helpers
+     2. Config: load, merge with local edits, save
+     3. URL <-> state
+     4. Rendering: header, chips, results frame, status messages
+     5. Sources dialog
+     6. Slash commands
+     7. Source Manager drawer
+     8. Keyboard, events, init
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const L = window.MacIndexLib;
+  const { TABS, TAB_LABEL, lc, clone, slug } = L;
+  const STORE_KEY = 'macindex.overrides.v1';
+  const PLACEHOLDER = { software: 'Search Mac software…', games: 'Search Mac games…' };
+  const ENGINE_TIMEOUT_MS = 15000;
+
+  const state = {
+    base: null,      // config.json as shipped
+    cfg: null,       // base + this browser's saved edits
+    tab: 'software',
+    q: '',           // the submitted search
+    filter: '',      // slug of the active quick refinement, '' for none
+    draft: null      // working copy while the Source Manager is open
+  };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const other = (tab) => (tab === 'software' ? 'games' : 'software');
+
+  /* Tiny DOM builder. Text always goes in as text nodes, never as HTML. */
+  function h(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(n.style, v);
+      else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+      else if (v === true) n.setAttribute(k, '');
+      else n.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      n.append(kid.nodeType ? kid : document.createTextNode(kid));
+    }
+    return n;
+  }
+
+  function toast(msg, type = 'ok') {
+    const box = $('#toasts');
+    const t = h('div', { class: 'toast ' + type, role: 'status' }, h('span', { class: 'toast-dot' }), h('span', { text: msg }));
+    box.append(t);
+    requestAnimationFrame(() => t.classList.add('in'));
+    setTimeout(() => {
+      t.classList.remove('in');
+      setTimeout(() => t.remove(), 220);
+    }, type === 'err' ? 4500 : 3000);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      const ta = h('textarea', { style: { position: 'fixed', opacity: '0', top: '0' } });
+      ta.value = text;
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_e) { /* ignore */ }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  function downloadText(filename, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const a = h('a', { href: url, download: filename });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  /* ------------------------------------------------------------------ 2 */
+
+  function readOverrides() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (_) { return null; }
+  }
+
+  async function loadConfig() {
+    const res = await fetch('config.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('config.json returned HTTP ' + res.status);
+    state.base = L.normalizeConfig(await res.json());
+    const ov = readOverrides();
+    state.cfg = L.applyOverrides(state.base, ov);
+    /* Edits saved by an older version may carry a "pin". Rewrite them without it. */
+    if (ov && typeof ov === 'object' && 'pin' in ov) persist();
+  }
+
+  function persist() {
+    const ov = L.diffOverrides(state.base, state.cfg);
+    try {
+      if (ov) localStorage.setItem(STORE_KEY, JSON.stringify(ov));
+      else localStorage.removeItem(STORE_KEY);
+    } catch (_) {
+      toast('Could not save in this browser (storage is blocked).', 'err');
+    }
+  }
+
+  function exportConfig() {
+    downloadText('config.json', JSON.stringify(L.buildExport(state.cfg), null, 2) + '\n');
+  }
+
+  function doReset() {
+    try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ }
+    state.cfg = clone(state.base);
+    if (!activeFilter()) state.filter = '';
+    render();
+    renderSources();
+  }
+
+  /* ------------------------------------------------------------------ 3 */
+
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    const tab = lc(p.get('tab'));
+    state.tab = TABS.includes(tab) ? tab : 'software';
+    state.q = (p.get('q') || '').trim().slice(0, 300);
+    const f = lc(p.get('f'));
+    state.filter = state.cfg.filters[state.tab].some((x) => slug(x.label) === f) ? f : '';
+  }
+
+  function writeUrl(mode) {
+    const p = new URLSearchParams();
+    if (state.tab !== 'software') p.set('tab', state.tab);
+    if (state.q) p.set('q', state.q);
+    if (state.q && state.filter) p.set('f', state.filter);
+    const qs = p.toString();
+    const next = location.pathname + (qs ? '?' + qs : '');
+    if (next === location.pathname + location.search) return;
+    history[mode === 'replace' ? 'replaceState' : 'pushState'](null, '', next);
+  }
+
+  function activeFilter() {
+    return state.cfg.filters[state.tab].find((f) => slug(f.label) === state.filter) || null;
+  }
+
+  function fullQuery() {
+    const f = activeFilter();
+    return [state.q, f ? f.term : ''].filter(Boolean).join(' ');
+  }
+
+  /* One place that changes search state, so URL, input and results can't drift apart. */
+  function go(next, mode = 'push') {
+    Object.assign(state, next);
+    if (!activeFilter()) state.filter = '';
+    if ('q' in next) $('#q').value = state.q;
+    writeUrl(mode);
+    render();
+  }
+
+  function submitQuery(q) {
+    go({ q: String(q || '').trim().slice(0, 300) });
+    if (matchMedia('(pointer: coarse)').matches) $('#q').blur();
+  }
+
+  function clearSearch() {
+    go({ q: '', filter: '' });
+    $('#q').focus();
+  }
+
+  function setTab(tab) {
+    if (!TABS.includes(tab) || tab === state.tab) return;
+    const next = { tab, filter: '' };
+    if (state.q) {
+      const typed = $('#q').value.trim();
+      if (!L.parseCommand(typed)) next.q = typed.slice(0, 300);
+    }
+    go(next);
+  }
+
+  /* ------------------------------------------------------------------ 4 */
+
+  let frameKey = '';
+  let frameRid = 0;
+  let frameTimer = null;
+  let warnedOffList = '';
+
+  function render() {
+    const input = $('#q');
+    document.body.classList.toggle('is-hero', !state.q);
+    document.body.classList.toggle('has-results', !!state.q);
+
+    const seg = $('#seg');
+    seg.dataset.active = state.tab;
+    seg.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab)));
+    input.placeholder = PLACEHOLDER[state.tab];
+    syncInputUi();
+
+    renderChips();
+    renderSuggest();
+    renderResults();
+
+    document.title = state.q
+      ? state.q + ' — ' + TAB_LABEL[state.tab] + ' · MacIndex'
+      : 'MacIndex — Mac software & games search';
+  }
+
+  function syncInputUi() {
+    const has = $('#q').value.length > 0;
+    $('#clearBtn').hidden = !has;
+    $('#searchForm').classList.toggle('has-text', has);
+  }
+
+  /* Quick refinements add words to the Google query. They are not database filters. */
+  function renderChips() {
+    const list = state.cfg.filters[state.tab];
+    const box = $('#chips');
+    box.hidden = !list.length;
+    box.replaceChildren(
+      h('span', { class: 'chips-label', title: 'These add words to your Google search. They are quick refinements, not filters.', text: 'Add to search' }),
+      ...list.map((f) => {
+        const on = slug(f.label) === state.filter;
+        return h('button', {
+          type: 'button', class: 'chip', 'aria-pressed': String(on), title: 'Adds “' + f.term + '” to your search',
+          onclick: () => go({ filter: on ? '' : slug(f.label) })
+        }, f.label);
+      })
+    );
+  }
+
+  function renderSuggest() {
+    const list = state.q ? [] : state.cfg.suggestions[state.tab];
+    const box = $('#suggest');
+    box.hidden = !list.length;
+    box.replaceChildren(...list.map((s) => h('button', { type: 'button', onclick: () => submitQuery(s) }, s)));
+  }
+
+  function renderResults() {
+    const sec = $('#results');
+    if (!state.q) { sec.hidden = true; stopFrame(); return; }
+    sec.hidden = false;
+
+    const f = activeFilter();
+    $('#resultsTitle').textContent = 'Results for “' + state.q + '”';
+    $('#resultsMeta').textContent = TAB_LABEL[state.tab] + ' · web results from Google' +
+      (f ? ' · “' + f.term + '” added to your search' : '');
+
+    const cx = state.cfg.cse[state.tab].cx;
+    const domains = state.cfg.cse[state.tab].domains;
+    const key = [state.tab, cx, fullQuery(), domains.join(',')].join('|');
+    if (key === frameKey) return;
+    startFrame(key, cx, domains);
+  }
+
+  function frameEl() { return $('#engineFrame'); }
+
+  function navigateFrame(url) {
+    const f = frameEl();
+    /* replace() keeps the iframe from adding entries to the browser's back/forward history */
+    try { f.contentWindow.location.replace(url); } catch (_) { f.src = url; }
+  }
+
+  function setPending(on) {
+    const f = frameEl();
+    f.classList.toggle('is-pending', on);
+    f.inert = on;
+    if (on) f.style.height = '';
+  }
+
+  function stopFrame() {
+    frameRid++;
+    clearTimeout(frameTimer);
+    frameKey = '';
+    if (frameEl().getAttribute('data-loaded')) navigateFrame('about:blank');
+    frameEl().removeAttribute('data-loaded');
+    setPending(true);
+    hideStatus();
+  }
+
+  function startFrame(key, cx, domains) {
+    frameKey = key;
+    frameRid++;
+    clearTimeout(frameTimer);
+    setPending(true);
+
+    if (!L.validCx(cx)) {
+      if (frameEl().getAttribute('data-loaded')) navigateFrame('about:blank');
+      frameEl().removeAttribute('data-loaded');
+      showStatus('setup');
+      return;
+    }
+    showStatus('loading');
+    const rid = String(frameRid);
+    frameEl().setAttribute('data-loaded', '1');
+    navigateFrame('engine.html?cx=' + encodeURIComponent(cx) + '&q=' + encodeURIComponent(fullQuery()) +
+      '&rid=' + rid + '&domains=' + encodeURIComponent(domains.join(',')));
+    frameTimer = setTimeout(() => onEngine({ source: 'macindex-engine', rid, type: 'error', reason: 'timeout' }), ENGINE_TIMEOUT_MS);
+  }
+
+  function onEngine(d) {
+    if (!d || d.source !== 'macindex-engine' || d.rid !== String(frameRid)) return;
+    switch (d.type) {
+      case 'height':
+        if (Number.isFinite(d.h) && d.h >= 0) frameEl().style.height = Math.min(d.h, 30000) + 'px';
+        break;
+      case 'results':
+        clearTimeout(frameTimer);
+        hideStatus();
+        setPending(false);
+        if (d.off > 0 && warnedOffList !== frameKey) {
+          warnedOffList = frameKey;
+          console.warn('MacIndex: ' + d.off + ' of ' + d.total + ' results came from sites outside the configured list. ' +
+            'The ' + TAB_LABEL[state.tab] + ' Google engine may be set to search the entire web. See README.');
+        }
+        break;
+      case 'empty':
+        clearTimeout(frameTimer);
+        setPending(true);
+        showStatus('empty');
+        break;
+      case 'error':
+        clearTimeout(frameTimer);
+        setPending(true);
+        showStatus('error');
+        break;
+      case 'page':
+        $('#results').scrollIntoView({ block: 'start' });
+        break;
+      case 'key':
+        shortcut({ ...d, fromFrame: true });
+        break;
+      default:
+    }
+  }
+
+  function hideStatus() { const s = $('#status'); s.hidden = true; s.replaceChildren(); s.className = 'status'; }
+
+  function showStatus(kind) {
+    const s = $('#status');
+    s.className = 'status';
+    s.hidden = false;
+    const sourcesBtn = h('button', { type: 'button', class: 'btn btn-small', onclick: openSources }, 'Browse sources');
+    const o = other(state.tab);
+
+    if (kind === 'loading') {
+      s.classList.add('is-loading');
+      s.replaceChildren(h('span', { class: 'sr-only', text: 'Loading results…' }), h('div', { class: 'skel' }), h('div', { class: 'skel' }), h('div', { class: 'skel' }));
+    } else if (kind === 'empty') {
+      const f = activeFilter();
+      s.replaceChildren(
+        h('strong', { text: 'No results for “' + state.q + '”' }),
+        'Google found nothing in the ' + TAB_LABEL[state.tab].toLowerCase() + ' sources. Check the spelling or try fewer words.',
+        h('div', { class: 'row' },
+          f ? h('button', { type: 'button', class: 'btn btn-small', onclick: () => go({ filter: '' }) }, 'Turn off “' + f.label + '”') : null,
+          h('button', { type: 'button', class: 'btn btn-small', onclick: () => setTab(o) }, 'Try in ' + TAB_LABEL[o]),
+          sourcesBtn)
+      );
+    } else if (kind === 'error') {
+      s.replaceChildren(
+        h('strong', { text: 'Couldn’t load Google results' }),
+        'The search engine didn’t respond. An ad or script blocker may be blocking cse.google.com, or the connection dropped.',
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn btn-small btn-primary', onclick: () => { frameKey = ''; renderResults(); } }, 'Try again'),
+          sourcesBtn)
+      );
+    } else {
+      s.replaceChildren(
+        h('strong', { text: 'Web results aren’t set up for ' + TAB_LABEL[state.tab] + ' yet' }),
+        'This site has no Google search engine ID for this mode. You can still search the sources directly.',
+        h('div', { class: 'row' }, sourcesBtn)
+      );
+    }
+  }
+
+  /* ------------------------------------------------------------------ 5 */
+
+  function openSources() {
+    renderSources();
+    const d = $('#sourcesModal');
+    if (!d.open) d.showModal();
+  }
+
+  function renderSources() {
+    const body = $('#sourcesBody');
+    if (!body || !state.cfg) return;
+
+    const sections = [state.tab, other(state.tab)].map((t) => {
+      const domains = state.cfg.cse[t].domains;
+      const copyBtn = h('button', { type: 'button', class: 'btn btn-small' }, 'Copy site list');
+      copyBtn.addEventListener('click', async () => {
+        const ok = await copyText(L.siteListText(domains));
+        toast(ok ? TAB_LABEL[t] + ' site list copied.' : 'Could not copy automatically.', ok ? 'ok' : 'err');
+      });
+
+      const groups = [];
+      for (const s of state.cfg.sources[t]) {
+        let g = groups.find((x) => x.name === s.category);
+        if (!g) { g = { name: s.category, items: [] }; groups.push(g); }
+        g.items.push(s);
+      }
+
+      return h('section', { class: 'src-section' },
+        h('h3', { text: TAB_LABEL[t] }),
+        h('div', { class: 'src-block' },
+          h('h4', { text: 'Searched by Google' }),
+          h('p', { text: 'These sites are what the Google web results come from.' }),
+          h('div', { class: 'dom-list' }, domains.map((d) => h('span', { class: 'dom', text: d }))),
+          copyBtn
+        ),
+        h('div', { class: 'src-block' },
+          h('h4', { text: 'Search directly' }),
+          h('p', { text: state.q
+            ? 'Opens each site’s own search for “' + state.q + '” in a new tab.'
+            : 'Opens the site. Once you’ve searched for something, these open that search instead.' }),
+          ...groups.map((g) => h('div', {},
+            h('div', { class: 'src-cat', text: g.name }),
+            h('ul', { class: 'src-list' }, g.items.map((s) =>
+              h('li', {}, h('a', {
+                class: 'src-item', target: '_blank', rel: 'noopener noreferrer',
+                href: state.q ? L.buildUrl(s.url, state.q) : L.homeOf(s.url)
+              },
+                h('span', { class: 'src-main' }, h('span', { class: 'src-name', text: s.name }), s.note ? h('span', { class: 'src-note', text: s.note }) : null),
+                h('span', { class: 'src-go' }, s.login ? h('span', { class: 'badge', text: 'Login' }) : null, state.q ? 'Search ↗' : 'Open ↗')
+              ))
+            ))
+          ))
+        )
+      );
+    });
+
+    body.replaceChildren(
+      h('p', { class: 'note', text: 'MacIndex shows Google web results for a fixed set of sites. Some sites also have their own search, which can find things Google can’t. Those links are here.' }),
+      ...sections
+    );
+  }
+
+  /* ------------------------------------------------------------------ 6 */
+
+  function runCommand(cmd, args) {
+    const input = $('#q');
+    input.value = '';
+    syncInputUi();
+
+    if (cmd === 'add') return cmdAdd(args);
+    if (cmd === 'remove') return cmdRemove(args);
+    if (cmd === 'admin') return openAdmin();
+    if (cmd === 'export') {
+      exportConfig();
+      toast('Downloaded config.json. Commit it to GitHub to make your changes permanent.');
+      return undefined;
+    }
+    doReset();
+    toast('Local changes cleared. Back to config.json.');
+    return undefined;
+  }
+
+  function upsertSource(tab, src) {
+    const list = state.cfg.sources[tab];
+    const i = list.findIndex((s) => lc(s.name) === lc(src.name));
+    if (i >= 0) { list[i] = { ...list[i], ...src }; return 'Updated'; }
+    list.push(src);
+    return 'Added';
+  }
+
+  function cmdAdd(args) {
+    const p = L.parseAdd(args);
+    if (p.error) { toast(p.error, 'err'); return; }
+    const verb = upsertSource(p.tab, {
+      name: p.name, url: p.url, category: 'Added by you',
+      note: p.fallback ? 'Searches this site through Google' : '', login: p.login
+    });
+    persist();
+    renderSources();
+    toast(verb + ' “' + p.name + '” ' + (verb === 'Added' ? 'to ' : 'in ') + TAB_LABEL[p.tab] + ' direct search' +
+      (p.fallback ? ' (Google site search)' : ''));
+  }
+
+  function cmdRemove(args) {
+    const p = L.parseRemove(args);
+    if (p.error) { toast(p.error, 'err'); return; }
+    const hit = [];
+    for (const t of p.tab ? [p.tab] : TABS) {
+      const list = state.cfg.sources[t];
+      const i = list.findIndex((s) => lc(s.name) === lc(p.name));
+      if (i >= 0) hit.push([t, list.splice(i, 1)[0].name]);
+    }
+    if (!hit.length) { toast('No source named “' + p.name + '”.', 'err'); return; }
+    persist();
+    renderSources();
+    toast('Removed “' + hit[0][1] + '” from ' + hit.map((x) => TAB_LABEL[x[0]]).join(' and '));
+  }
+
+  /* ------------------------------------------------------------------ 7 */
+
+  function openAdmin() {
+    state.draft = clone(state.cfg);
+    for (const t of TABS) state.draft.cse[t].domainsText = state.draft.cse[t].domains.join('\n');
+    renderAdmin();
+    const d = $('#adminDrawer');
+    if (!d.open) d.showModal();
+  }
+
+  function commitDraft() {
+    const d = state.draft;
+    const fail = (m) => { toast(m, 'err'); return false; };
+    const out = { cse: {}, sources: {}, filters: clone(state.cfg.filters), suggestions: clone(state.cfg.suggestions) };
+
+    for (const t of TABS) {
+      const seen = new Set();
+      out.sources[t] = [];
+      for (const s of d.sources[t]) {
+        const name = String(s.name || '').trim();
+        const url = String(s.url || '').trim();
+        if (!name && !url) continue;
+        if (!name) return fail(TAB_LABEL[t] + ': a source needs a name.');
+        if (!L.sanitizeSource({ name, url })) return fail('“' + name + '” needs an http(s) address containing {query}.');
+        if (seen.has(lc(name))) return fail(TAB_LABEL[t] + ': “' + name + '” appears twice.');
+        seen.add(lc(name));
+        out.sources[t].push({ name, url, category: s.category, note: s.note, login: !!s.login });
+      }
+      const cx = String(d.cse[t].cx || '').trim();
+      if (cx && !L.validCx(cx) && !/^(PASTE|YOUR)/i.test(cx)) return fail(TAB_LABEL[t] + ': that search engine ID doesn’t look right.');
+      const sites = L.parseSiteList(d.cse[t].domainsText);
+      if (sites.rejected.length) return fail(TAB_LABEL[t] + ': “' + sites.rejected[0] + '” isn’t a valid site. Use a domain, or a domain with a path.');
+      out.cse[t] = { cx, domains: sites.sites };
+    }
+
+    state.cfg = L.normalizeConfig(out);
+    if (!activeFilter()) state.filter = '';
+    persist();
+    render();
+    renderSources();
+    return true;
+  }
+
+  function renderAdmin() {
+    const body = $('#adminBody');
+    const keep = body.scrollTop;
+    body.replaceChildren(converterCard(), ...TABS.map(tabCard));
+    body.scrollTop = keep;
+  }
+
+  function tabCard(t) {
+    const d = state.draft;
+    const list = d.sources[t];
+
+    const rows = list.map((s, i) => {
+      const name = h('input', { class: 'field', value: s.name, placeholder: 'Name', 'aria-label': 'Source name' });
+      name.addEventListener('input', () => { s.name = name.value; });
+      const url = h('input', { class: 'field mono', value: s.url, placeholder: 'https://site.com/search?q={query}', 'aria-label': 'Search address', spellcheck: 'false' });
+      url.addEventListener('input', () => { s.url = url.value; });
+      const cat = h('input', { class: 'field', value: s.category || '', placeholder: 'Category', 'aria-label': 'Category' });
+      cat.addEventListener('input', () => { s.category = cat.value; });
+      const cb = h('input', { type: 'checkbox', checked: !!s.login });
+      cb.addEventListener('change', () => { s.login = cb.checked; });
+      const move = (dir) => { const j = i + dir; [list[i], list[j]] = [list[j], list[i]]; renderAdmin(); };
+      return h('div', { class: 'src-row' },
+        h('div', { class: 'src-row-top' }, name, url),
+        h('div', { class: 'src-row-bot' },
+          cat,
+          h('label', { class: 'check' }, cb, 'Login'),
+          h('button', { type: 'button', class: 'mini', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(-1) }, '↑'),
+          h('button', { type: 'button', class: 'mini', title: 'Move down', 'aria-label': 'Move down', disabled: i === list.length - 1, onclick: () => move(1) }, '↓'),
+          h('button', { type: 'button', class: 'mini del', title: 'Delete', 'aria-label': 'Delete ' + (s.name || 'source'), onclick: () => { list.splice(i, 1); renderAdmin(); } }, '✕')
+        )
+      );
+    });
+
+    const cx = h('input', { class: 'field mono', value: d.cse[t].cx, placeholder: 'Search engine ID (cx)', 'aria-label': TAB_LABEL[t] + ' search engine ID', spellcheck: 'false' });
+    cx.addEventListener('input', () => { d.cse[t].cx = cx.value; });
+    const ta = h('textarea', { class: 'field mono', 'aria-label': TAB_LABEL[t] + ' Google domains', spellcheck: 'false', rows: '5' });
+    ta.value = d.cse[t].domainsText;
+    ta.addEventListener('input', () => { d.cse[t].domainsText = ta.value; });
+    const copy = h('button', { type: 'button', class: 'btn btn-small', onclick: async () => {
+      const ok = await copyText(L.siteListText(L.cleanDomains(ta.value)));
+      toast(ok ? 'Site list copied.' : 'Could not copy automatically.', ok ? 'ok' : 'err');
+    } }, 'Copy site list');
+
+    return h('section', { class: 'card' },
+      h('h3', {}, TAB_LABEL[t] + ' · search directly',
+        h('button', { type: 'button', class: 'btn btn-small', onclick: () => { list.push({ name: '', url: '', category: 'Added by you', note: '', login: false }); renderAdmin(); } }, '+ Add')),
+      h('div', { class: 'stack' }, rows.length ? rows : h('p', { class: 'hint', text: 'No sources.' })),
+      h('h4', { text: 'Google engine' }),
+      h('div', { class: 'stack' }, cx, ta, h('div', { class: 'row' }, copy,
+        h('span', { class: 'hint', style: { margin: '0' }, text: 'One domain per line. This list is shown in Sources and must match the engine’s settings in Google.' })))
+    );
+  }
+
+  function converterCard() {
+    const url = h('input', { class: 'field mono', placeholder: 'Paste a URL where you searched for TEST', 'aria-label': 'URL to convert', spellcheck: 'false' });
+    const tab = h('select', { class: 'field', 'aria-label': 'Mode', style: { maxWidth: '130px' } },
+      TABS.map((t) => h('option', { value: t, text: TAB_LABEL[t], selected: t === state.tab })));
+    const name = h('input', { class: 'field', placeholder: 'Name (optional)', 'aria-label': 'Name' });
+    const cb = h('input', { type: 'checkbox' });
+    const result = h('div', { class: 'conv-result', hidden: true });
+    const explain = h('p', { class: 'hint', hidden: true });
+    let current = null;
+
+    const addBtn = h('button', { type: 'button', class: 'btn btn-small btn-primary', hidden: true, onclick: () => {
+      if (!current) return;
+      const t = tab.value;
+      const nm = name.value.trim() || L.autoName(current.url);
+      const item = { name: nm, url: current.url, category: 'Added by you', note: current.fallback ? 'Searches this site through Google' : '', login: cb.checked };
+      const i = state.draft.sources[t].findIndex((s) => lc(s.name) === lc(nm));
+      if (i >= 0) state.draft.sources[t][i] = item; else state.draft.sources[t].push(item);
+      toast('Added “' + nm + '” to ' + TAB_LABEL[t] + '. Save changes to keep it.');
+      renderAdmin();
+    } }, 'Add to list');
+
+    const run = () => {
+      const c = L.convertTemplate(url.value);
+      current = c.error ? null : c;
+      result.hidden = false;
+      result.classList.toggle('err', !!c.error);
+      result.textContent = c.error || c.url;
+      explain.hidden = !!c.error;
+      explain.textContent = c.error ? '' : c.how;
+      addBtn.hidden = !!c.error;
+    };
+    url.addEventListener('input', run);
+    url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+
+    return h('section', { class: 'card' },
+      h('h3', { text: 'Add from a TEST URL' }),
+      h('div', { class: 'stack' },
+        url,
+        h('div', { class: 'row' }, tab, h('div', { style: { flex: '1', minWidth: '140px' } }, name), h('label', { class: 'check' }, cb, 'Login')),
+        result, explain,
+        h('div', { class: 'row' }, addBtn)
+      ),
+      h('p', { class: 'hint' }, 'Search for ', h('code', { text: 'TEST' }), ' on any site and paste the address. ', h('code', { text: 'TEST' }), ' (or a ', h('code', { text: '?q=' }), ' value) becomes ', h('code', { text: '{query}' }), '.')
+    );
+  }
+
+  /* ------------------------------------------------------------------ 8 */
+
+  const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+
+  function isTyping(el) {
+    return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  }
+
+  function focusSearch() { const i = $('#q'); i.focus(); i.select(); }
+
+  /* Used for real key events and for keys forwarded from the results frame.
+     Returns true when the key was handled. */
+  function shortcut(e) {
+    const input = $('#q');
+    const typing = e.fromFrame ? false : isTyping(document.activeElement);
+    const dialogOpen = !!document.querySelector('dialog[open]');
+    const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
+      if (dialogOpen) return false;
+      focusSearch();
+      return true;
+    }
+    if (dialogOpen) return false;
+
+    if (e.key === '/' && plain && !typing) { focusSearch(); return true; }
+    if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'Digit1' || e.code === 'Digit2')) {
+      setTab(e.code === 'Digit1' ? 'software' : 'games');
+      return true;
+    }
+    if (e.key === 'Escape' && !e.fromFrame && document.activeElement === input) {
+      if (input.value || state.q || state.filter) clearSearch(); else input.blur();
+      return true;
+    }
+    return false;
+  }
+
+  function bind() {
+    const input = $('#q');
+    $('#kbdMod').textContent = isMac ? '⌘K' : 'Ctrl K';
+
+    $('#searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = input.value.trim();
+      const cmd = L.parseCommand(v);
+      if (cmd) runCommand(cmd.cmd, cmd.args);
+      else submitQuery(v);
+    });
+    input.addEventListener('input', syncInputUi);
+    $('#clearBtn').addEventListener('click', clearSearch);
+    $('#seg').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if (b) { setTab(b.dataset.tab); input.focus(); }
+    });
+    $('#btnSources').addEventListener('click', openSources);
+
+    document.addEventListener('click', (e) => {
+      if (e.target instanceof HTMLDialogElement && e.target.open) { e.target.close(); return; }
+      const c = e.target.closest && e.target.closest('[data-close]');
+      if (c) { const dlg = c.closest('dialog'); if (dlg) dlg.close(); }
+    });
+
+    $('#btnSave').addEventListener('click', () => {
+      if (commitDraft()) { $('#adminDrawer').close(); toast('Saved in this browser. Use /export to make it permanent.'); }
+    });
+    $('#btnExport').addEventListener('click', () => {
+      if (commitDraft()) { exportConfig(); toast('Downloaded config.json. Commit it to GitHub.'); }
+    });
+    $('#btnResetAll').addEventListener('click', () => {
+      if (confirm('Discard all local changes and go back to config.json?')) {
+        doReset();
+        $('#adminDrawer').close();
+        toast('Local changes cleared.');
+      }
+    });
+    $('#importFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 300000) throw new Error('that file is too large');
+        const obj = JSON.parse(await file.text());
+        if (!obj || typeof obj !== 'object' || !obj.sources || typeof obj.sources !== 'object') throw new Error('this isn’t a MacIndex config');
+        const report = { rejected: [] };
+        const imported = L.normalizeConfig(obj, report);
+        state.draft = clone(imported);
+        for (const t of TABS) state.draft.cse[t].domainsText = state.draft.cse[t].domains.join('\n');
+        renderAdmin();
+        toast('Imported' + (report.rejected.length ? ' (' + report.rejected.length + ' invalid site entries ignored)' : '') + '. Review it, then click Save changes.');
+      } catch (err) {
+        toast('Import failed: ' + err.message, 'err');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => { if (shortcut(e)) e.preventDefault(); });
+
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || e.source !== frameEl().contentWindow) return;
+      onEngine(e.data);
+    });
+
+    window.addEventListener('popstate', () => {
+      readUrl();
+      input.value = state.q;
+      render();
+    });
+  }
+
+  async function init() {
+    try {
+      await loadConfig();
+    } catch (err) {
+      $('#main').replaceChildren(h('div', { class: 'status' },
+        h('strong', { text: 'Couldn’t load config.json' }),
+        'If you opened index.html straight from disk, serve the folder instead, for example ',
+        h('code', { text: 'python3 -m http.server 8080' }), '.'));
+      console.error(err);
+      return;
+    }
+    bind();
+    readUrl();
+    $('#q').value = state.q;
+    render();
+    renderSources();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
