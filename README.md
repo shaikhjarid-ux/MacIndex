@@ -1,166 +1,177 @@
-# MacIndex
+MacIndex
 
-A fast, keyboard-first search engine for **Mac software and games**. One search bar, two modes (Software | Games), and two layers of results:
+MacIndex is a search tool for finding Mac software and games. It has two search modes, Software and Games, with Google results and shortcuts to search individual websites.
 
-1. **Web results**: Google Programmable Search over curated, legitimate sources (GitHub, Homebrew, MacUpdate, Mac App Store, Setapp, Steam, GOG, itch.io, Mac Source Ports, Macintosh Garden), restyled to match the dark UI.
-2. **Direct Search**: pills that open each site's own search page, pre-filled with your query, in a new tab (so your browser's existing logins and cookies apply).
+Features
 
-Static site. No build step, no dependencies. Hosts free on GitHub + Cloudflare Pages.
+- Separate searches for Mac software and games
+- Google Programmable Search results
+- Direct Search links for individual websites
+- Filters for different types of software and games
+- Search suggestions
+- Keyboard shortcuts
+- Source Manager for adding, removing and editing search sources
+- Import and export of configuration files
 
-```
-index.html        page structure, sources modal, admin drawer
-styles.css        dark UI (Raycast / Linear / macOS look), toasts
-gsc-override.css  re-skins Google CSE results
-config.json       sources, CSE IDs and domains, filters, PIN
-app.js            everything else
-_headers          Cloudflare Pages security + cache headers
-```
+Files
 
----
+File| Purpose
+"index.html"| Main page and layout
+"styles.css"| Main styling
+"gsc-override.css"| Google search result styling
+"app.js"| Search functionality and Source Manager
+"config.json"| Search sources, filters, suggestions and Google IDs
+"_headers"| Cloudflare Pages security and caching headers
 
-## 1. Run it locally
+Run locally
 
-`config.json` is loaded with `fetch`, so open it over HTTP (not by double-clicking `index.html`):
+MacIndex loads "config.json" using "fetch", so it needs to run through a local web server.
 
-```bash
-cd macindex
+1. Open Terminal.
+2. Navigate to the project folder.
+3. Run:
+
 python3 -m http.server 8080
-# open http://localhost:8080
-```
 
-Direct Search works immediately. Web results need the two Google engine IDs (next step).
+4. Open "http://localhost:8080" in your browser.
 
-## 2. Create the two Google Programmable Search Engines
+Google Programmable Search
 
-Do this twice, once for **Software** and once for **Games**.
+MacIndex uses two separate Google Programmable Search Engines: one for Software and one for Games.
 
-1. Go to <https://programmablesearchengine.google.com/> and sign in.
-2. Click **Add** (or **Create**).
-3. Name it (for example `MacIndex Software`).
-4. In **What to search**, choose **Search specific sites** and paste the site list. The easiest way: open MacIndex, click **Sources** (top right), and press **Copy Site List for Google CSE** in the matching section, then paste it. The lists are:
-   - **Software:** `github.com`, `formulae.brew.sh`, `macupdate.com`, `apps.apple.com`, `setapp.com`
-   - **Games:** `store.steampowered.com`, `gog.com`, `itch.io`, `macsourceports.com`, `macintoshgarden.org`, `apps.apple.com`
-5. Create it, then open **Overview** and copy the **Search engine ID** (the `cx` value).
-6. Paste it into `config.json`:
+Create them at "Google Programmable Search Engine" (https://programmablesearchengine.google.com/).
 
-```json
-"cse": {
-  "software": { "cx": "YOUR_SOFTWARE_CX", ... },
-  "games":    { "cx": "YOUR_GAMES_CX", ... }
-}
-```
+Use the following site lists:
 
-You can also paste them later from the in-app Source Manager (see "Secret commands").
+Software
 
-> The free CSE tier shows ads and a small "Powered by Google" line. MacIndex restyles them to fit but does not hide them, which keeps you within Google's terms.
+- "github.com/iCHAIT/awesome-macOS"
+- "opensource.apple.com"
+- "github.com/jaywcjlove/awesome-mac"
+- "github.com/serhii-londar/open-source-mac-os-apps"
+- "macmenubar.com"
+- "brew.sh"
+- "github.com/Homebrew/BrewUI"
+- "github.com/buresdv/Cork"
+- "github.com/alielsokary/CaskHub"
+- "www.munki.org/munki"
+- "macapps.link/en"
+- "applite.app"
+- "thriftmac.com"
+- "sindresorhus.com/apps/free"
 
-## 3. Put it on GitHub
+Games
 
-```bash
-cd macindex
-git init
-git add .
-git commit -m "MacIndex"
-git branch -M main
-# create an empty repo on github.com first, then:
-git remote add origin https://github.com/<you>/macindex.git
-git push -u origin main
-```
+- "www.codeweavers.com/compatibility"
+- "applegamingwiki.com"
+- "macgamingdb.app"
+- "www.macsourceports.com"
+- "www.portingkit.com"
+- "www.playonmac.com/en"
+- "github.com/gauthierpiarrette/highball"
+- "github.com/Sikarugir-App/Sikarugir"
+- "heroicgameslauncher.com"
+- "getmythic.app"
+- "github.com/Stallion77RepoOfficial/MetalGoose"
+- "www.reddit.com/r/macgaming"
+- "cemu.emiyl.com"
 
-## 4. Deploy on Cloudflare Pages (free)
+After creating each engine, copy its Search engine ID ("cx") into the matching section of "config.json".
 
-1. Cloudflare dashboard, **Workers & Pages**, **Create**, **Pages**, **Connect to Git**.
-2. Pick your `macindex` repo.
-3. Build settings: **Framework preset** `None`, **Build command** empty, **Build output directory** `/` (or leave blank).
-4. **Save and Deploy.** You get `https://<project>.pages.dev`. Every `git push` redeploys.
+Google's free search service may display ads and Google branding.
 
-### Use it as your browser's search engine
+Deploy with Cloudflare Pages
 
-Add a custom search engine with this URL (`%s` is your query):
+1. Open the "Cloudflare Dashboard" (https://dash.cloudflare.com/).
+2. Go to Workers & Pages.
+3. Select Create and then Pages.
+4. Choose Connect to Git.
+5. Select the MacIndex GitHub repository.
+6. Set the Framework preset to "None".
+7. Leave the build command empty.
+8. Set the build output directory to "/".
+9. Deploy.
 
-```
-https://<project>.pages.dev/?q=%s
-https://<project>.pages.dev/?tab=games&q=%s
-```
+Once connected, Cloudflare automatically deploys new changes whenever you push updates to the GitHub repository.
 
-Searches are bookmarkable and shareable: `?tab=games&q=hades`.
+Keyboard shortcuts
 
----
+Shortcut| Action
+"/"| Focus the search box
+"⌘K" / "Ctrl K"| Focus the search box
+"Esc"| Clear the search box or remove focus
+"Tab" (in search box)| Switch between Software and Games
+"Alt+1"| Switch to Software
+"Alt+2"| Switch to Games
 
-## Keyboard shortcuts
+Source Manager
 
-| Key | Action |
-| --- | --- |
-| `/` or `⌘K` / `Ctrl K` | Focus the search box |
-| `Esc` | Clear the box, then blur |
-| `Tab` (in the search box) | Switch Software / Games |
-| `Alt+1` / `Alt+2` | Software / Games |
+The Source Manager lets you edit the search sources and Google search settings without manually editing the configuration file.
 
----
+Type these commands into the search box and press Enter:
 
-## Secret commands
+Command| Action
+"/admin"| Open the Source Manager
+"/add <software|games> <url> [Name] [--login]"| Add a Direct Search source
+"/remove <name>"| Remove a source by name
+"/export"| Download the current configuration
+"/reset"| Clear local changes and reload the original configuration
 
-Type these into the **search box** and press Enter. They never appear in placeholders, autocomplete or any visible hint, and a wrong PIN just shows "Invalid command." The default PIN is `1234`. **Change it** in `config.json` (or in the Source Manager).
+Adding a source
 
-| Command | What it does |
-| --- | --- |
-| `/add <pin> <software\|games> <url> [Name] [--login]` | Adds a Direct Search pill instantly |
-| `/remove <pin> <name>` | Removes a source by name (case-insensitive) |
-| `/admin <pin>` | Opens the Source Manager drawer |
-| `/export <pin>` | Downloads the full `config.json` |
-| `/reset <pin>` | Clears this browser's local edits and goes back to `config.json` |
+You can paste a search URL containing "TEST" or a search parameter such as "?q=" or "?s=".
 
-### `/add` in detail
+For example:
 
-Search for `TEST` on any site, copy the address, and paste it:
+/add software https://example.com/search?q=TEST Example
+/add games https://example.com/find/TEST Example Games
 
-```
-/add 1234 software https://example.com/search?q=TEST
-/add 1234 games https://some-store.com/find/TEST My Store
-/add 1234 games https://forum.example.com/?s=TEST Example Forum --login
-```
+MacIndex converts the search term into "{query}" automatically. If no search term can be detected, it creates a Google "site:" search for that domain.
 
-The converter works in this order:
+Saving changes
 
-1. `{query}` already in the URL: kept.
-2. `TEST` (any case) anywhere after the domain becomes `{query}`.
-3. Otherwise a value for `?q=`, `?s=`, `?query=`, `?keywords=`, `?story=`, `?nm=`, `?search=` (also `term`, `keyword`, `text`) becomes `{query}`.
-4. Nothing recognised (for example `/add 1234 games https://example.com`): it falls back to a `site:` web search for that domain, and the toast tells you.
+Changes made through the Source Manager are saved in your browser's local storage. They do not automatically update the live website.
 
-**Name:** if you leave it out, the domain is turned into a title (`example.com` becomes `Example`). `--login` adds a **Login** badge. Adding a name that already exists updates that source.
+To publish your changes:
 
-### Source Manager (`/admin <pin>`)
+1. Open the Source Manager and make your edits.
+2. Select Export or use "/export".
+3. Replace the repository's "config.json" with the downloaded file.
+4. Commit and push the changes to GitHub.
 
-Edit, reorder and delete every Direct Search template, edit each CSE domain list and `cx` ID, change the PIN, and use the **Paste a TEST URL** converter. **Save changes** applies it in this browser. **Import…** loads a `config.json`.
+Use "/reset" to discard local edits and return to the committed configuration.
 
-### Making edits permanent
+About editing access
 
-Changes made with `/add`, `/remove` and `/admin` are stored in **this browser's `localStorage`**, on top of `config.json`, so they survive refreshes right away. To publish them for everyone and every device:
+The Source Manager is a local editing tool, not a password-protected admin panel. Changes made by visitors only affect their own browser. Updating the live version requires access to the GitHub repository.
 
-1. Run `/export <pin>`. This downloads an updated `config.json`.
-2. Replace the file in your repo, then `git add config.json && git commit -m "Update sources" && git push`.
-3. After it deploys, run `/reset <pin>` on the device you edited from, so it drops its local copy and follows the committed file.
+Customisation
 
-### About the PIN
+- Search sources, filters and suggestions: Edit "config.json".
+- Colours and appearance: Edit "styles.css".
+- Google results: Edit "gsc-override.css".
+- Search functionality: Edit "app.js".
 
-`config.json` is a public file, so anyone who opens `/config.json` can read the PIN. It keeps casual visitors from changing **their own** local view, nothing more. Visitors can never change your deployed site: it only changes when you commit to GitHub.
+Troubleshooting
 
----
+Google results aren't showing
 
-## Customising
+Check that the correct Search engine ID is in "config.json". Browser extensions or network settings may also block Google's search script.
 
-- **Sources / filters / suggestions:** edit `config.json` (`{query}` is replaced with the URL-encoded search text).
-- **Colors:** CSS variables at the top of `styles.css`.
-- **Some sources use a `site:` fallback.** Mac App Store and Setapp don't have a stable public search URL, so they use a Google `site:` search. If you find a better URL, change it in `config.json` or the Source Manager.
-- **Mac Source Ports** uses a WordPress-style `?s=` search. If a site changes its search URL, update that entry.
+Direct Search isn't working
 
-## Troubleshooting
+Check that the source URL contains "{query}" and that the website still uses the same search URL.
 
-- **"Web results aren't available yet":** the `cx` for that tab is still a placeholder. Direct Search keeps working.
-- **No Google results / "Couldn't load Google results":** an ad or script blocker may be blocking `cse.google.com`, or the engine ID is wrong.
-- **"Open all" opens only one tab:** allow popups for your site in the browser, then try again.
-- **Blank page with "Couldn't load config.json":** serve over HTTP (step 1).
+MacIndex can't load "config.json"
 
-## License / notes
+Make sure you're running the project through a local web server instead of opening "index.html" directly.
 
-MacIndex links to public websites and does not host or index any software itself. It isn't affiliated with Apple Inc. or any listed site. Use it to find software from sources you're entitled to use.
+Changes aren't appearing on the live website
+
+Make sure you've replaced "config.json" in GitHub, committed the changes and waited for Cloudflare Pages to finish deploying.
+
+Notes
+
+MacIndex is a search interface. It does not host software or games. Search results and external links are provided by the websites listed in its configuration.
+
+MacIndex is not affiliated with Apple Inc. or the websites it links to.
