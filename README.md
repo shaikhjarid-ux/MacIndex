@@ -1,4 +1,4 @@
-# MacIndex
+# [MacIndex](https://shaikhjarid-ux.github.io/MacIndex/)
 
 A small search page for Mac software and games. Pick Software or Games, type a search, and you get Google web results limited to a hand-picked set of sites. The Sources button shows which sites those are, and has links that open each site's own search.
 
