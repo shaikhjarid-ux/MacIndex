@@ -1,0 +1,35 @@
+# Cloudflare Pages headers: https://developers.cloudflare.com/pages/configuration/headers/
+#
+# The main page gets a strict Content-Security-Policy: it only loads its own scripts,
+# styles and frame. engine.html (the Google results frame) is deliberately left without
+# a script/style policy, because Google Programmable Search loads code from several
+# Google hosts and a tight policy breaks it. It may only be framed by MacIndex itself.
+#
+# If you turn on Cloudflare Web Analytics, its beacon script will be blocked by this
+# policy. Add https://static.cloudflareinsights.com to script-src (and
+# https://cloudflareinsights.com to connect-src) if you want it.
+
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
+  Cache-Control: public, max-age=0, must-revalidate
+/engine.html
+  Content-Security-Policy: frame-ancestors 'self'
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Always revalidate app files, so a deploy (and config.json) shows up straight away.
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+/config.json
+  Cache-Control: no-cache
