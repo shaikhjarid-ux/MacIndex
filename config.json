@@ -3,7 +3,7 @@
   "pin": "9102",
   "cse": {
     "software": {
-      "cx": ""cx": "8469538cfa2ee4ef1",",
+      "cx": "8469538cfa2ee4ef1",
       "domains": [
         "github.com",
         "formulae.brew.sh",
@@ -13,7 +13,7 @@
       ]
     },
     "games": {
-      "cx": ""cx": "e2a4b264760734ef8",",
+      "cx": "e2a4b264760734ef8",
       "domains": [
         "store.steampowered.com",
         "gog.com",
