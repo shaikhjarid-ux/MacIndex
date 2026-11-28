@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MacIndex — Mac software &amp; games search</title>
+  <meta name="description" content="Search Mac software and games across trusted sources: Homebrew, MacUpdate, the Mac App Store, Steam, GOG, itch.io and more.">
+  <meta name="theme-color" content="#0B0D10">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MacIndex — Mac software &amp; games search">
+  <meta property="og:description" content="One search bar for Mac apps and games, across trusted sources.">
+  <meta property="og:site_name" content="MacIndex">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B82F6'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-hero">
+  <a class="skip-link" href="#results">Skip to results</a>
+
+  <header id="topbar" class="topbar">
+    <div class="bar">
+      <a class="brand" href="./" aria-label="MacIndex home">
+        <svg class="brand-logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#3B82F6"/>
+          <circle cx="14" cy="14" r="6" fill="none" stroke="#fff" stroke-width="2.4"/>
+          <path d="M19 19l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">Mac<b>Index</b></span>
+      </a>
+
+      <button type="button" id="btnSources" class="btn btn-ghost sources-btn" aria-haspopup="dialog">Sources</button>
+
+      <div class="seg" id="seg" role="group" aria-label="Search mode" data-active="software">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" data-tab="software" aria-pressed="true" aria-keyshortcuts="Alt+1"><span>Software</span><kbd aria-hidden="true">⌥1</kbd></button>
+        <button type="button" data-tab="games" aria-pressed="false" aria-keyshortcuts="Alt+2"><span>Games</span><kbd aria-hidden="true">⌥2</kbd></button>
+      </div>
+
+      <form id="searchForm" class="searchbar" role="search" autocomplete="off">
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input id="q" name="q" type="text" enterkeyhint="search"
+               placeholder="Search Mac software…" aria-label="Search" aria-keyshortcuts="/ Control+K Meta+K"
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" id="clearBtn" class="icon-btn" aria-label="Clear search" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <span class="kbd-group" aria-hidden="true"><kbd id="kbdMod">⌘K</kbd><kbd>/</kbd></span>
+      </form>
+
+      <div class="chips" id="chips" role="group" aria-label="Quick refinements"></div>
+      <div class="suggest" id="suggest" role="group" aria-label="Example searches"></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="results" class="results" aria-labelledby="resultsTitle" hidden>
+      <div class="results-head">
+        <h1 id="resultsTitle" class="results-title"></h1>
+        <p id="resultsMeta" class="results-meta"></p>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+      <div id="frameWrap" class="frame-wrap">
+        <iframe id="engineFrame" class="engine-frame is-pending" title="Google web results" referrerpolicy="strict-origin-when-cross-origin" inert></iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">MacIndex links to public websites and is not affiliated with Apple Inc.</footer>
+
+  <dialog id="sourcesModal" class="modal" aria-labelledby="sourcesTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="sourcesTitle">Sources</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="sourcesBody"></div>
+    </div>
+  </dialog>
+
+  <dialog id="adminDrawer" class="drawer" aria-labelledby="adminTitle">
+    <div class="drawer-inner">
+      <div class="modal-head">
+        <h2 id="adminTitle">Source Manager</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="adminBody"></div>
+      <div class="drawer-foot">
+        <button type="button" class="btn btn-primary" id="btnSave">Save changes</button>
+        <button type="button" class="btn" id="btnExport">Export config.json</button>
+        <label class="btn" for="importFile">Import…</label>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button type="button" class="btn btn-danger" id="btnResetAll">Reset</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
+  <script src="lib.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

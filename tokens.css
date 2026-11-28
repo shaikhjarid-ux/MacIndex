@@ -1,0 +1,24 @@
+/* MacIndex design tokens, shared by the app (styles.css) and the Google results frame (gsc-override.css). */
+
+:root {
+  --bg: #0B0D10;
+  --surface: #13161C;
+  --surface-2: #1A1E26;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #F3F4F6;
+  --text-2: #9CA3AF;
+  --text-3: #8B93A1;
+  --accent: #3B82F6;
+  --accent-2: #60A5FA;
+  --ok: #34D399;
+  --warn: #FBBF24;
+  --err: #F87171;
+  --radius: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
