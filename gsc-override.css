@@ -1,0 +1,290 @@
+/* ==========================================================================
+   MacIndex — gsc-override.css
+   Skins Google Programmable Search results (rendered inside engine.html) to
+   match the dark UI. Compact list: small type, tight rows, no wasted space.
+   Layout is plain flow/flex, so results adapt to whatever width the frame has.
+
+   Google's ads (free tier) and "Powered by Google" line are restyled, not
+   hidden, to stay within the Programmable Search terms.
+   ========================================================================== */
+
+html, body.engine {
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  color: var(--text);
+  font-family: var(--font);
+}
+
+#wrap { padding: 0 0 4px; }
+
+/* ---- Strip Google's containers ---- */
+.gsc-control-cse, .gsc-control-cse *, #results, #results * { font-family: var(--font) !important; }
+
+.gsc-control-cse,
+.gsc-wrapper,
+.gsc-results-wrapper-nooverlay,
+.gsc-results-wrapper-overlay,
+.gsc-results-wrapper-visible,
+.gsc-resultsbox-visible,
+.gsc-resultsRoot,
+.gsc-expansionArea,
+.gsc-control-wrapper-cse {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.gsc-results { width: 100% !important; padding: 0 !important; }
+
+/* Google shows results in a pop-up overlay: a grey backdrop, a close (X) button and an inset, fixed-position
+   panel. Here the results sit in the page, so the backdrop and close button go and the panel is flattened. */
+.gsc-modal-background-image,
+.gsc-modal-background-image-visible,
+.gsc-results-close-btn,
+.gsc-results-close-btn-visible { display: none !important; }
+.gsc-results-wrapper-overlay,
+.gsc-results-wrapper-visible,
+.gsc-results-wrapper-nooverlay {
+  position: static !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  top: auto !important; left: auto !important; right: auto !important; bottom: auto !important;
+  transform: none !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+}
+.gsc-results-wrapper-overlay.gsc-results-wrapper-visible { display: block !important; }
+
+/* ---- Result count + sort: one tidy row ---- */
+.gsc-above-wrapper-area {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 0 0 6px !important;
+  margin: 0 0 8px !important;
+}
+.gsc-above-wrapper-area-container,
+.gsc-above-wrapper-area-container > tbody,
+.gsc-above-wrapper-area-container > tbody > tr {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.gsc-above-wrapper-area-container > tbody, .gsc-above-wrapper-area-container > tbody > tr { width: auto !important; flex: 1 1 auto; }
+.gsc-above-wrapper-area-container td { display: block !important; padding: 0 !important; border: 0 !important; width: auto !important; }
+.gsc-result-info-container { flex: 1 1 auto; min-width: 0; }
+.gsc-result-info { color: var(--text-3) !important; font-size: 12px !important; line-height: 1.3 !important; padding: 0 !important; margin: 0 !important; }
+
+/* Google's "Sort by" control is not used: hidden completely. */
+.gsc-orderby-container, .gsc-orderby-label, .gsc-option-menu-container, .gsc-selected-option-container, .gsc-option-menu { display: none !important; }
+
+/* ---- Result row ---- */
+.gsc-webResult.gsc-result {
+  display: block;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  padding: 8px 12px !important;
+  margin: 0 0 5px !important;
+  min-height: 0 !important;
+}
+.gsc-webResult.gsc-result:hover {
+  background: var(--surface-2) !important;
+  border-color: var(--border-strong) !important;
+}
+.gs-webResult.gs-result, .gs-result { min-width: 0; margin: 0 !important; padding: 0 !important; }
+.gs-webResult.gs-result > *, .gs-result .gsc-table-cell-snippet-close > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+
+/* Title, then URL, then snippet, always in this order, tightly stacked. */
+.gs-title, .gs-title * {
+  color: var(--accent-2) !important;
+  font-size: 15px !important;
+  font-weight: 550 !important;
+  line-height: 1.3 !important;
+  text-decoration: none !important;
+  overflow-wrap: anywhere;
+}
+.gs-title { display: block !important; padding: 0 !important; margin: 0 !important; height: auto !important; }
+/* Google also tags the title wrapper as a thumbnail cell; it must be a full-width text line, not a 56px column. */
+.gs-title.gsc-table-cell-thumbnail, .gs-title.gsc-thumbnail-left { width: auto !important; max-width: none !important; flex: none !important; float: none !important; }
+a.gs-title:hover, a.gs-title:hover * { text-decoration: underline !important; text-underline-offset: 3px; }
+
+.gs-webResult > .gsc-thumbnail-inside,
+.gs-webResult > .gsc-url-top,
+.gsc-thumbnail-inside, .gsc-url-top { padding: 0 !important; margin: 0 !important; }
+.gsc-url-top { margin: 1px 0 3px !important; }
+.gsc-url-bottom { display: none !important; }
+
+/* One short URL line; the long duplicate Google adds is hidden. */
+.gs-visibleUrl-long { display: none !important; }
+.gs-visibleUrl, .gs-visibleUrl-short, .gs-visibleUrl-breadcrumb {
+  display: block;
+  color: var(--text-3) !important;
+  font-family: var(--mono) !important;
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Body row: plain text column. Thumbnails are hidden so every row lines up the same way
+   (to bring them back, delete the first rule below). */
+.gsc-table-cell-thumbnail:not(.gs-title) { display: none !important; }
+.gsc-table-result {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.gsc-table-result tbody, .gsc-table-result tr { display: block; }
+.gsc-table-cell-snippet-close {
+  display: block !important;
+  width: auto !important;
+  min-width: 0;
+  padding: 0 !important;
+}
+
+/* Snippet: at most two lines, so one long entry can't leave a big gap. */
+.gs-snippet, .gs-bidi-start-align.gs-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--text-2) !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-wrap: anywhere;
+}
+.gs-snippet:empty { display: none !important; }
+.gs-snippet b, .gs-title b, .gs-snippet em { color: var(--text) !important; font-weight: 600 !important; }
+
+.gsc-richsnippet-showsnippet, .gs-per-result-labels, .gs-per-result-labels *, .gsc-result .gs-label {
+  color: var(--text-3) !important;
+  font-size: 11.5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.gs-per-result-labels:empty, .gsc-richsnippet-showsnippet:empty { display: none !important; }
+
+/* ---- Google's own spelling suggestion, labelled as Google's ---- */
+.gs-spelling, .gs-spelling-original {
+  display: block;
+  color: var(--text-2) !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  margin: 0 0 8px !important;
+  padding: 6px 12px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: 8px !important;
+}
+.gs-spelling::before, .gs-spelling-original::before {
+  content: "Google suggestion · ";
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.gs-spelling a, .gs-spelling-original a { color: var(--accent-2) !important; font-weight: 600; }
+.gs-spelling *, .gs-spelling-original * { font-size: inherit !important; }
+
+/* ---- Pagination ---- */
+.gsc-cursor-box { margin: 10px 0 0 !important; padding: 0 !important; text-align: left !important; }
+.gsc-cursor { display: flex; flex-wrap: wrap; gap: 4px; }
+.gsc-cursor-page {
+  background: var(--surface) !important;
+  color: var(--text-2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  min-width: 28px;
+  padding: 3px 9px !important;
+  margin: 0 !important;
+  text-align: center;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+.gsc-cursor-page:hover { background: var(--surface-2) !important; border-color: var(--border-strong) !important; color: var(--text) !important; }
+.gsc-cursor-current-page {
+  background: rgba(59, 130, 246, .16) !important;
+  border-color: rgba(96, 165, 250, .5) !important;
+  color: var(--accent-2) !important;
+  font-weight: 600 !important;
+}
+
+/* ---- Google branding and ads: restyled, kept ---- */
+.gcsc-branding, .gcsc-branding-text, .gcsc-branding-text * {
+  color: var(--text-3) !important;
+  font-size: 11px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.gcsc-branding { padding: 8px 0 0 !important; text-align: left !important; }
+.gcsc-branding-img { filter: grayscale(1) brightness(1.4); opacity: .7; }
+.gcsc-more-maybe-branding-root, .gcsc-find-more-on-google-root { background: transparent !important; }
+.gcsc-find-more-on-google, .gcsc-find-more-on-google-text { color: var(--text-3) !important; font-size: 11.5px !important; background: transparent !important; }
+.gcsc-find-more-on-google-magnifier { fill: var(--text-3) !important; }
+
+.gsc-adBlock, .gsc-adBlock * { background: transparent !important; }
+.gsc-adBlock { margin: 0 0 8px !important; padding: 0 !important; }
+.gsc-adBlock .gs-title, .gsc-adBlock .gs-title * { color: var(--accent-2) !important; }
+.gsc-adBlock .gs-snippet, .gsc-adBlock .gs-bidi-start-align { color: var(--text-2) !important; }
+.gsc-adBlock .gs-visibleUrl { color: var(--text-3) !important; }
+
+/* ---- Refinement tabs, "no results" ---- */
+.gsc-refinementsArea, .gsc-tabsArea { background: transparent !important; border: 0 !important; margin: 0 0 8px !important; }
+.gsc-refinementHeader, .gsc-tabHeader {
+  background: transparent !important;
+  color: var(--text-2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  padding: 3px 10px !important;
+  margin-right: 5px !important;
+}
+.gsc-refinementhActive, .gsc-tabhActive { color: var(--accent-2) !important; border-color: rgba(96, 165, 250, .45) !important; background: rgba(59, 130, 246, .12) !important; }
+
+.gs-no-results-result .gs-snippet, .gsc-no-results-result .gs-snippet {
+  display: block;
+  background: var(--surface) !important;
+  border: 1px dashed var(--border-strong) !important;
+  border-radius: 8px !important;
+  color: var(--text-2) !important;
+  padding: 16px !important;
+  text-align: center;
+}
+
+.gsc-loading-fade { opacity: .5; }
+.gsc-loading-resultsRoot { background: transparent !important; }
+.gsc-results-close-btn { filter: invert(1); opacity: .7; }
+
+/* ---- Small screens: the row never overflows, sort wraps under the count if needed ---- */
+@media (max-width: 520px) {
+  .gsc-webResult.gsc-result { padding: 8px 10px !important; }
+  .gs-title, .gs-title * { font-size: 14.5px !important; }
+  .gs-snippet { font-size: 12.5px !important; }
+  .gsc-above-wrapper-area-container, .gsc-above-wrapper-area-container > tbody, .gsc-above-wrapper-area-container > tbody > tr { flex-wrap: wrap; row-gap: 4px; }
+}
+
+/* Google's "Search "…" on Google" row under the results is hidden. (The "Enhanced by Google" branding stays,
+   as the Programmable Search terms require.) */
+.gcsc-find-more-on-google-root, .gcsc-find-more-on-google, .gcsc-find-more-on-google-text, .gcsc-find-more-on-google-magnifier { display: none !important; }
