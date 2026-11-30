@@ -75,14 +75,14 @@
     });
   }
 
-  /* Keep results clean: (1) hide any result from a site that is not in the configured source list;
-     (2) hide results whose title shares no words with the search (only if that still leaves results). */
+  /* Keep results clean: hide results whose title shares no words with the search (only if that still
+     leaves results). No site is ever excluded: every site your search engine returns can show. */
   const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length >= 3);
   const need = Math.max(1, Math.ceil(words.length / 2));
   const hrefOf = (el) => { const t = el.querySelector('a.gs-title'); const h = t && (t.getAttribute('data-ctorig') || t.getAttribute('href')); return h ? new URL(h, location.href).href : ''; };
   function screenResults(items) {
     const list = Array.from(items);
-    const inList = list.filter((el) => { const u = hrefOf(el); return !domains.length || !u || L.urlMatches(u, domains); });
+    const inList = list;
     const related = words.length ? inList.filter((el) => {
       const t = (el.querySelector('a.gs-title') || el).textContent.toLowerCase() + ' ' + hrefOf(el).toLowerCase();
       return words.filter((w) => t.includes(w)).length >= need;
