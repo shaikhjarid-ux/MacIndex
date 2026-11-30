@@ -240,9 +240,7 @@ a.gs-title:hover, a.gs-title:hover * { text-decoration: underline !important; te
 }
 .gcsc-branding { padding: 8px 0 0 !important; text-align: left !important; }
 .gcsc-branding-img { filter: grayscale(1) brightness(1.4); opacity: .7; }
-.gcsc-more-maybe-branding-root, .gcsc-find-more-on-google-root { background: transparent !important; }
-.gcsc-find-more-on-google, .gcsc-find-more-on-google-text { color: var(--text-3) !important; font-size: 11.5px !important; background: transparent !important; }
-.gcsc-find-more-on-google-magnifier { fill: var(--text-3) !important; }
+.gcsc-more-maybe-branding-root { background: transparent !important; }
 
 .gsc-adBlock, .gsc-adBlock * { background: transparent !important; }
 .gsc-adBlock { margin: 0 0 8px !important; padding: 0 !important; }

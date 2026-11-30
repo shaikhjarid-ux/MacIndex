@@ -6,7 +6,7 @@
      2. Config: load, merge with local edits, save
      3. URL <-> state
      4. Rendering: header, chips, results frame, status messages
-     5. Sources dialog
+     5. Support Me dialog
      6. Slash commands
      7. Source Manager drawer
      8. Keyboard, events, init
@@ -122,7 +122,6 @@
     state.cfg = clone(state.base);
     if (!activeFilter()) state.filter = '';
     render();
-    renderSources();
   }
 
   /* ------------------------------------------------------------------ 3 */
@@ -308,7 +307,7 @@
     showStatus('loading');
     const rid = String(frameRid);
     frameEl().setAttribute('data-loaded', '1');
-    navigateFrame('engine.html?cx=' + encodeURIComponent(cx) + '&q=' + encodeURIComponent(fullQuery()) +
+    navigateFrame('engine.html?v=' + APP_VERSION + '&cx=' + encodeURIComponent(cx) + '&q=' + encodeURIComponent(fullQuery()) +
       '&rid=' + rid + '&domains=' + encodeURIComponent(domains.join(',')));
     frameTimer = setTimeout(() => onEngine({ source: 'macindex-engine', rid, type: 'error', reason: 'timeout' }), ENGINE_TIMEOUT_MS);
   }
@@ -389,18 +388,19 @@
 
   /* ------------------------------------------------------------------ 5 */
 
+  const APP_VERSION = '20261129'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_ADDRESS = '0x95c4f69472DA9Da7cC8E22F09124a9562874214B';
   const SUPPORT_GITHUB = 'https://github.com/shaikhjarid-ux/MacIndex';
 
-  function openSources() {
-    renderSources();
-    const d = $('#sourcesModal');
+  function openSupport() {
+    renderSupport();
+    const d = $('#supportModal');
     if (!d.open) d.showModal();
   }
 
   /* The "Support Me" dialog. (Function names kept so the rest of the app is unchanged.) */
-  function renderSources() {
-    const body = $('#sourcesBody');
+  function renderSupport() {
+    const body = $('#supportBody');
     if (!body) return;
     const copyBtn = h('button', { type: 'button', class: 'btn btn-small', 'aria-label': 'Copy crypto support address' }, 'Copy');
     copyBtn.addEventListener('click', async () => {
@@ -457,7 +457,6 @@
       note: p.fallback ? 'Searches this site through Google' : '', login: p.login
     });
     persist();
-    renderSources();
     toast(verb + ' “' + p.name + '” ' + (verb === 'Added' ? 'to ' : 'in ') + TAB_LABEL[p.tab] + ' direct search' +
       (p.fallback ? ' (Google site search)' : ''));
   }
@@ -473,7 +472,6 @@
     }
     if (!hit.length) { toast('No source named “' + p.name + '”.', 'err'); return; }
     persist();
-    renderSources();
     toast('Removed “' + hit[0][1] + '” from ' + hit.map((x) => TAB_LABEL[x[0]]).join(' and '));
   }
 
@@ -516,7 +514,6 @@
     if (!activeFilter()) state.filter = '';
     persist();
     render();
-    renderSources();
     return true;
   }
 
@@ -673,7 +670,7 @@
       const b = e.target.closest('[data-tab]');
       if (b) { setTab(b.dataset.tab); input.focus(); }
     });
-    $('#btnSources').addEventListener('click', openSources);
+    $('#btnSupport').addEventListener('click', openSupport);
 
     document.addEventListener('click', (e) => {
       if (e.target instanceof HTMLDialogElement && e.target.open) { e.target.close(); return; }
@@ -742,7 +739,6 @@
     readUrl();
     $('#q').value = state.q;
     render();
-    renderSources();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
