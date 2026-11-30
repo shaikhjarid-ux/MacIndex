@@ -1,0 +1,5 @@
+tests/
+wrangler.jsonc
+.assetsignore
+README.md
+CODE_OF_CONDUCT.md
