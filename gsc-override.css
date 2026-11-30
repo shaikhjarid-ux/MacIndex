@@ -306,3 +306,6 @@ a.gs-title:hover, a.gs-title:hover * { text-decoration: underline !important; te
   letter-spacing: -0.005em;
 }
 .mx-src { margin: 4px 0 0; }
+
+/* One page only (at most 15 results), so there are never empty or uneven pages. "Enhanced by Google" stays. */
+.gsc-cursor-box, .gsc-cursor { display: none !important; }

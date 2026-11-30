@@ -75,21 +75,30 @@
     });
   }
 
-  /* Keep results clean: hide results whose title shares no words with the search (only if that still
-     leaves results). No site is ever excluded: every site your search engine returns can show. */
-  const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length >= 3);
-  const need = Math.max(1, Math.ceil(words.length / 2));
+  /* Keep results exact and ordered. Google already puts the best match first; this only removes results
+     that are not about the search, and never reorders. Tiers: (1) the title/URL has EVERY search word;
+     (2) failing that, at least half of them; (3) failing that, everything is shown (never an empty page).
+     No site is ever excluded. Words: letters/digits, 2+ characters (or a number such as "3"). */
+  const tokenize = (str) => (String(str).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+  const words = Array.from(new Set(tokenize(q).filter((w) => w.length >= 2 || /^\d$/.test(w))));
   const hrefOf = (el) => { try { const t = el.querySelector('a.gs-title'); const h = t && (t.getAttribute('data-ctorig') || t.getAttribute('href')); return h ? new URL(h, location.href).href : ''; } catch (_) { return ''; } };
+  function hits(el) {
+    const t = el.querySelector('a.gs-title');
+    const have = tokenize((t ? t.textContent : '') + ' ' + hrefOf(el));
+    return words.filter((w) => have.some((h) => h === w || (w.length >= 4 && h.startsWith(w)))).length;
+  }
   function screenResults(items) {
     const list = Array.from(items);
-    const inList = list;
-    const related = words.length ? inList.filter((el) => {
-      const t = (el.querySelector('a.gs-title') || el).textContent.toLowerCase() + ' ' + hrefOf(el).toLowerCase();
-      return words.filter((w) => t.includes(w)).length >= need;
-    }) : inList;
-    const keep = new Set(related.length ? related : inList);
-    list.forEach((el) => { if (keep.has(el)) el.classList.remove('mx-hide'); else el.classList.add('mx-hide'); });
-    return keep.size;
+    let keep = list;
+    if (words.length) {
+      const score = new Map(list.map((el) => [el, hits(el)]));
+      const all = list.filter((el) => score.get(el) === words.length);
+      const half = list.filter((el) => score.get(el) >= Math.ceil(words.length / 2));
+      keep = all.length ? all : (half.length ? half : list);
+    }
+    const set = new Set(keep);
+    list.forEach((el) => { if (set.has(el)) el.classList.remove('mx-hide'); else el.classList.add('mx-hide'); });
+    return set.size;
   }
 
   let last = '';
@@ -143,7 +152,7 @@
           div: 'results',
           tag: 'searchresults-only',
           gname: 'macindex',
-          attributes: { linkTarget: '_blank', enableHistory: false }
+          attributes: { linkTarget: '_blank', enableHistory: false, webSearchResultSetSize: 15 }
         });
         const el = window.google.search.cse.element.getElement('macindex');
         if (!el) throw new Error('element missing');
