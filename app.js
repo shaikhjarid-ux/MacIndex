@@ -191,6 +191,23 @@
   let frameTimer = null;
   let warnedOffList = '';
 
+  /* The small status line under the search bar. Purely a readout of what the page is already doing. */
+  function setLine(tone, ...parts) {
+    const line = $('#statusLine');
+    line.dataset.tone = tone;
+    $('#statusLineText').replaceChildren(...parts.flatMap((p, i) => (i ? [h('span', { class: 'sep', text: '·' }), p] : [p])));
+  }
+
+  /* Slides the active-tab underline under the selected tab. */
+  function placeThumb() {
+    const seg = $('#seg');
+    const b = seg.querySelector('[aria-pressed="true"]');
+    if (!b) return;
+    seg.style.setProperty('--thumb-x', b.offsetLeft + 'px');
+    seg.style.setProperty('--thumb-w', b.offsetWidth + 'px');
+    if (!seg.classList.contains('placed')) requestAnimationFrame(() => seg.classList.add('placed'));
+  }
+
   function render() {
     const input = $('#q');
     document.body.classList.toggle('is-hero', !state.q);
@@ -201,6 +218,8 @@
     seg.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab)));
     input.placeholder = PLACEHOLDER[state.tab];
     syncInputUi();
+    placeThumb();
+    if (!state.q) setLine('idle', 'ready', state.cfg.cse[state.tab].domains.length + ' sites');
 
     renderChips();
     renderSuggest();
@@ -322,6 +341,7 @@
       case 'results':
         clearTimeout(frameTimer);
         hideStatus();
+        setLine('ok', 'done', TAB_LABEL[state.tab].toLowerCase(), h('span', {}, (d.total || 0) + (d.total === 1 ? ' result' : ' results'), h('span', { class: 'status-long', text: ' on this page' })));
         /* Set the real height first, then reveal. engine.js only sends 'results' once they have a size. */
         if (validHeight(d.h)) applyHeight(d.h);
         setPending(false);
@@ -360,9 +380,11 @@
     const o = other(state.tab);
 
     if (kind === 'loading') {
+      setLine('busy', 'searching', TAB_LABEL[state.tab].toLowerCase());
       s.classList.add('is-loading');
       s.replaceChildren(h('span', { class: 'sr-only', text: 'Loading results…' }), h('div', { class: 'skel' }), h('div', { class: 'skel' }), h('div', { class: 'skel' }));
     } else if (kind === 'empty') {
+      setLine('warn', 'no results', TAB_LABEL[state.tab].toLowerCase());
       const f = activeFilter();
       s.replaceChildren(
         h('strong', { text: 'No results for “' + state.q + '”' }),
@@ -372,6 +394,7 @@
           h('button', { type: 'button', class: 'btn btn-small', onclick: () => setTab(o) }, 'Try in ' + TAB_LABEL[o]))
       );
     } else if (kind === 'error') {
+      setLine('err', 'couldn’t load results');
       s.replaceChildren(
         h('strong', { text: 'Couldn’t load Google results' }),
         'The search engine didn’t respond. An ad or script blocker may be blocking cse.google.com, or the connection dropped.',
@@ -379,6 +402,7 @@
           h('button', { type: 'button', class: 'btn btn-small btn-primary', onclick: () => { frameKey = ''; renderResults(); } }, 'Try again'))
       );
     } else {
+      setLine('warn', 'not set up for ' + TAB_LABEL[state.tab].toLowerCase());
       s.replaceChildren(
         h('strong', { text: 'Web results aren’t set up for ' + TAB_LABEL[state.tab] + ' yet' }),
         'This site has no Google search engine ID for this mode.'
@@ -388,7 +412,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261129'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261201'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_ADDRESS = '0x95c4f69472DA9Da7cC8E22F09124a9562874214B';
   const SUPPORT_GITHUB = 'https://github.com/shaikhjarid-ux/MacIndex';
 
@@ -655,7 +679,7 @@
 
   function bind() {
     const input = $('#q');
-    $('#kbdMod').textContent = isMac ? '⌘K' : 'Ctrl K';
+    document.querySelectorAll('.kbd-mod').forEach((k) => { k.textContent = isMac ? '⌘K' : 'Ctrl K'; });
 
     $('#searchForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -717,6 +741,8 @@
       onEngine(e.data);
     });
 
+    window.addEventListener('resize', placeThumb);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeThumb);
     window.addEventListener('popstate', () => {
       readUrl();
       input.value = state.q;

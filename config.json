@@ -53,33 +53,19 @@
         "term": "utility"
       }
     ],
-    "games": [
-      {
-        "label": "Native / Apple Silicon",
-        "term": "apple silicon native"
-      },
-      {
-        "label": "Wine / CrossOver",
-        "term": "crossover wine"
-      },
-      {
-        "label": "Indie",
-        "term": "indie"
-      }
-    ]
+    "games": []
   },
   "suggestions": {
     "software": [
-      "Raycast",
-      "OBS Studio",
+      "Topaz",
+      "Adobe",
       "VLC"
     ],
     "games": [
       "Baldur's Gate 3",
       "Stardew Valley",
       "Hades",
-      "Disco Elysium",
-      "Doom"
+      "Disco Elysium"
     ]
   },
   "sources": {

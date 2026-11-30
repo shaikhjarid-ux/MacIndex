@@ -189,7 +189,9 @@ body.has-results .searchbar { margin-top: 22px; padding-bottom: 10px; }
 body.has-results .prompt { font-size: 17px; }
 body.has-results .searchbar input { font-size: 17px; height: 28px; }
 body.has-results .seg { margin-top: 18px; align-self: stretch; align-items: flex-end; }
-body.has-results .chips { display: flex; margin-top: 18px; padding: 0 0 10px; justify-content: flex-end; align-self: stretch; align-items: center; border-bottom: 1px solid var(--border); }
+body.has-results .chips[hidden] { display: none; }
+body.has-results .bar:has(.chips[hidden]) .seg { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
+body.has-results .chips:not([hidden]) { display: flex; margin-top: 18px; padding: 0 0 10px; justify-content: flex-end; align-self: stretch; align-items: center; border-bottom: 1px solid var(--border); }
 
 /* ---------- Results ---------- */
 
@@ -312,7 +314,7 @@ select.field { appearance: none; padding-right: 28px; background-image: linear-g
     grid-template-areas: "brand support" "search search" "line line" "seg seg" "chips chips";
   }
   body.has-results .seg { border-bottom: 1px solid var(--border); }
-  body.has-results .chips { margin-top: 14px; padding: 0; border-bottom: 0; justify-content: flex-start; }
+  body.has-results .chips:not([hidden]) { margin-top: 14px; padding: 0; border-bottom: 0; justify-content: flex-start; }
 }
 
 @media (max-width: 600px) {
