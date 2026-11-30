@@ -7,6 +7,8 @@
   <meta name="description" content="Search Mac software and games across trusted sources: Homebrew, MacUpdate, the Mac App Store, Steam, GOG, itch.io and more.">
   <meta name="theme-color" content="#0B0D10">
   <meta name="color-scheme" content="dark">
+  <!-- GitHub Pages ignores the _headers file, so the page policy is also set here. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="MacIndex — Mac software &amp; games search">
@@ -15,8 +17,8 @@
   <meta name="twitter:card" content="summary">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B82F6'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tokens.css?v=20261129">
+  <link rel="stylesheet" href="styles.css?v=20261129">
 </head>
 <body class="is-hero">
   <a class="skip-link" href="#results">Skip to results</a>
@@ -32,7 +34,7 @@
         <span class="brand-name">Mac<b>Index</b></span>
       </a>
 
-      <button type="button" id="btnSources" class="btn btn-ghost sources-btn" aria-haspopup="dialog">Support Me</button>
+      <button type="button" id="btnSupport" class="btn btn-ghost support-btn" aria-haspopup="dialog">Support Me</button>
 
       <div class="seg" id="seg" role="group" aria-label="Search mode" data-active="software">
         <span class="seg-thumb" aria-hidden="true"></span>
@@ -74,15 +76,15 @@
     </section>
   </main>
 
-  <dialog id="sourcesModal" class="modal" aria-labelledby="sourcesTitle">
+  <dialog id="supportModal" class="modal" aria-labelledby="supportTitle">
     <div class="modal-inner">
       <div class="modal-head">
-        <h2 id="sourcesTitle">Support Me</h2>
+        <h2 id="supportTitle">Support Me</h2>
         <button type="button" class="icon-btn" data-close aria-label="Close">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div class="modal-body" id="sourcesBody"></div>
+      <div class="modal-body" id="supportBody"></div>
     </div>
   </dialog>
 
@@ -108,7 +110,7 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js"></script>
-  <script src="app.js" defer></script>
+  <script src="lib.js?v=20261129"></script>
+  <script src="app.js?v=20261129" defer></script>
 </body>
 </html>
