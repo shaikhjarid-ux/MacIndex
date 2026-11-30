@@ -219,7 +219,7 @@
     input.placeholder = PLACEHOLDER[state.tab];
     syncInputUi();
     placeThumb();
-    if (!state.q) setLine('idle', 'ready', state.cfg.cse[state.tab].domains.length + ' sites');
+    if (!state.q) setLine('idle', 'ready');
 
     renderChips();
     renderSuggest();

@@ -52,25 +52,60 @@
 
   /* Work out what Google rendered. 'results' is only sent once at least one result is really on
      screen (has a size), and it carries the height, so the parent never reveals a collapsed frame. */
+  /* Under each title, add "Source: site" as a link to the result's real page. The host comes only from
+     the result's own link (never invented). If the link is missing or is a Google redirect, nothing is
+     added and Google's own URL line stays visible. */
+  function addSources(items) {
+    items.forEach((el) => {
+      if (el.hasAttribute('data-mx-src')) return;
+      const t = el.querySelector('a.gs-title');
+      const href = t && (t.getAttribute('data-ctorig') || t.getAttribute('href'));
+      const host = href ? L.hostOf(new URL(href, location.href).href) : '';
+      if (!host || /(^|\.)google\.[a-z.]+$/.test(host)) return;
+      const url = new URL(href, location.href).href;
+      const line = document.createElement('div');
+      line.className = 'mx-src';
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = host;
+      line.append('Source: ', a);
+      const anchor = el.querySelector('.gsc-thumbnail-inside') || el.firstElementChild;
+      if (!anchor) return;
+      el.setAttribute('data-mx-src', host);
+      anchor.after(line);
+    });
+  }
+
+  /* Keep results clean: (1) hide any result from a site that is not in the configured source list;
+     (2) hide results whose title shares no words with the search (only if that still leaves results). */
+  const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length >= 3);
+  const need = Math.max(1, Math.ceil(words.length / 2));
+  const hrefOf = (el) => { const t = el.querySelector('a.gs-title'); const h = t && (t.getAttribute('data-ctorig') || t.getAttribute('href')); return h ? new URL(h, location.href).href : ''; };
+  function screenResults(items) {
+    const list = Array.from(items);
+    const inList = list.filter((el) => { const u = hrefOf(el); return !domains.length || !u || L.urlMatches(u, domains); });
+    const related = words.length ? inList.filter((el) => {
+      const t = (el.querySelector('a.gs-title') || el).textContent.toLowerCase() + ' ' + hrefOf(el).toLowerCase();
+      return words.filter((w) => t.includes(w)).length >= need;
+    }) : inList;
+    const keep = new Set(related.length ? related : inList);
+    list.forEach((el) => { if (keep.has(el)) el.classList.remove('mx-hide'); else el.classList.add('mx-hide'); });
+    return keep.size;
+  }
+
   let last = '';
   let queued = false;
   function inspect() {
     queued = false;
-    reportHeight();
     const items = box.querySelectorAll('.gsc-webResult.gsc-result:not(.gsc-promotion)');
+    addSources(items);
+    const kept = screenResults(items);
+    reportHeight();
     const visible = Array.from(items).some((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0);
-    const state = visible ? 'results' : (!items.length && box.querySelector('.gs-no-results-result')) ? 'empty' : '';
+    const state = visible ? 'results' : (items.length && !kept) ? 'empty' : (!items.length && box.querySelector('.gs-no-results-result')) ? 'empty' : '';
     if (!state || state === last) return;
     last = state;
     if (state !== 'results') { post(state); return; }
-    let off = 0;
-    items.forEach((el) => {
-      const a = el.querySelector('a.gs-title');
-      const href = a && (a.getAttribute('data-ctorig') || a.getAttribute('href'));
-      if (!href || !domains.length) return;
-      if (!L.urlMatches(new URL(href, location.href).href, domains)) off++;
-    });
-    post('results', { total: items.length, off, h: measure() });
+    post('results', { total: kept, off: 0, h: measure() });
   }
   function queue() {
     if (!queued) { queued = true; requestAnimationFrame(inspect); }

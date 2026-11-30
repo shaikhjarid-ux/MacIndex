@@ -296,3 +296,13 @@ a.gs-title:hover, a.gs-title:hover * { text-decoration: underline !important; te
 /* Google's "Search "…" on Google" row under the results is hidden. (The "Enhanced by Google" branding stays,
    as the Programmable Search terms require.) */
 .gcsc-find-more-on-google-root, .gcsc-find-more-on-google, .gcsc-find-more-on-google-text, .gcsc-find-more-on-google-magnifier { display: none !important; }
+
+/* ---- Final layout: title (link) + source (link) only. No description, no extra lines. ---- */
+.gsc-webResult.gsc-result.mx-hide { display: none !important; }
+.gsc-table-result, .gs-snippet, .gsc-richsnippet-showsnippet, .gs-per-result-labels, .gsc-table-cell-snippet-close { display: none !important; }
+.gsc-webResult.gsc-result { padding: 10px 12px !important; }
+.gs-title, .gs-title * {
+  font-family: ui-sans-serif, "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  letter-spacing: -0.005em;
+}
+.mx-src { margin: 4px 0 0; }
