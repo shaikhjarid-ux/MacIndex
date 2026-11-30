@@ -16,9 +16,9 @@
   <meta property="og:site_name" content="MacIndex">
   <meta name="twitter:card" content="summary">
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B82F6'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="tokens.css?v=20261129">
-  <link rel="stylesheet" href="styles.css?v=20261129">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230B0D10'/%3E%3Crect x='4' y='9' width='32' height='27' rx='5' fill='%235B63F5'/%3E%3Cpath d='M21 9V6a3 3 0 0 1 3-3H33a3 3 0 0 1 3 3V9Z' fill='%239AA0FF'/%3E%3Cpath d='M16 17h8M20 17v14M16 31h8' stroke='white' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="tokens.css?v=20261130">
+  <link rel="stylesheet" href="styles.css?v=20261130">
 </head>
 <body class="is-hero">
   <a class="skip-link" href="#results">Skip to results</a>
@@ -26,13 +26,14 @@
   <header id="topbar" class="topbar">
     <div class="bar">
       <a class="brand" href="./" aria-label="MacIndex home">
-        <svg class="brand-logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-          <rect width="32" height="32" rx="9" fill="#3B82F6"/>
-          <circle cx="14" cy="14" r="6" fill="none" stroke="#fff" stroke-width="2.4"/>
-          <path d="M19 19l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+        <svg class="brand-logo" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="4" y="9" width="32" height="27" rx="5" fill="#5B63F5"/>
+          <path d="M21 9V6a3 3 0 0 1 3-3H33a3 3 0 0 1 3 3V9Z" fill="#9AA0FF"/>
+          <path d="M16 17h8M20 17v14M16 31h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>
         </svg>
         <span class="brand-name">Mac<b>Index</b></span>
       </a>
+      <p class="tagline">Search Mac software and games across hand-picked sites.</p>
 
       <button type="button" id="btnSupport" class="btn btn-ghost support-btn" aria-haspopup="dialog">Support Me</button>
 
@@ -43,18 +44,16 @@
       </div>
 
       <form id="searchForm" class="searchbar" role="search" autocomplete="off">
-        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+        <span class="prompt" aria-hidden="true">/</span>
         <input id="q" name="q" type="text" enterkeyhint="search"
                placeholder="Search Mac software…" aria-label="Search" aria-keyshortcuts="/ Control+K Meta+K"
                autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <button type="button" id="clearBtn" class="icon-btn" aria-label="Clear search" hidden>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
-        <span class="kbd-group" aria-hidden="true"><kbd id="kbdMod">⌘K</kbd><kbd>/</kbd></span>
+        <span class="kbd-group" aria-hidden="true"><kbd id="kbdMod" class="kbd-mod">⌘K</kbd></span>
       </form>
+      <p class="statusline" id="statusLine" data-tone="idle"><span class="dot" aria-hidden="true"></span><span id="statusLineText">ready</span></p>
 
       <div class="chips" id="chips" role="group" aria-label="Quick refinements"></div>
       <div class="suggest" id="suggest" role="group" aria-label="Example searches"></div>
@@ -75,6 +74,8 @@
       </div>
     </section>
   </main>
+
+  <footer class="footer"><span>Not affiliated with Apple Inc.</span><span class="footer-keys" aria-hidden="true"><kbd>/</kbd> search <kbd class="kbd-mod">⌘K</kbd> focus <kbd>Esc</kbd> clear</span></footer>
 
   <dialog id="supportModal" class="modal" aria-labelledby="supportTitle">
     <div class="modal-inner">
@@ -110,7 +111,7 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js?v=20261129"></script>
-  <script src="app.js?v=20261129" defer></script>
+  <script src="lib.js?v=20261130"></script>
+  <script src="app.js?v=20261130" defer></script>
 </body>
 </html>

@@ -14,7 +14,12 @@
   --ok: #34D399;
   --warn: #FBBF24;
   --err: #F87171;
-  --radius: 12px;
+  --radius: 8px;
+  /* UI indigo. --accent / --accent-2 (blue) stay as they were: the Google result links use them. */
+  --ix: #7C83FF;
+  --ix-2: #9AA0FF;
+  --ix-solid: #5B63F5;
+  --serif: "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
   --font: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
