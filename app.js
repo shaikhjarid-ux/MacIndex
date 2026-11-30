@@ -412,7 +412,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261201'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261202'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_ADDRESS = '0x95c4f69472DA9Da7cC8E22F09124a9562874214B';
   const SUPPORT_GITHUB = 'https://github.com/shaikhjarid-ux/MacIndex';
 

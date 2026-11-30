@@ -60,9 +60,9 @@
       if (el.hasAttribute('data-mx-src')) return;
       const t = el.querySelector('a.gs-title');
       const href = t && (t.getAttribute('data-ctorig') || t.getAttribute('href'));
-      const host = href ? L.hostOf(new URL(href, location.href).href) : '';
+      let url = ''; try { url = href ? new URL(href, location.href).href : ''; } catch (_) { return; }
+      const host = url ? L.hostOf(url) : '';
       if (!host || /(^|\.)google\.[a-z.]+$/.test(host)) return;
-      const url = new URL(href, location.href).href;
       const line = document.createElement('div');
       line.className = 'mx-src';
       const a = document.createElement('a');
@@ -79,7 +79,7 @@
      leaves results). No site is ever excluded: every site your search engine returns can show. */
   const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length >= 3);
   const need = Math.max(1, Math.ceil(words.length / 2));
-  const hrefOf = (el) => { const t = el.querySelector('a.gs-title'); const h = t && (t.getAttribute('data-ctorig') || t.getAttribute('href')); return h ? new URL(h, location.href).href : ''; };
+  const hrefOf = (el) => { try { const t = el.querySelector('a.gs-title'); const h = t && (t.getAttribute('data-ctorig') || t.getAttribute('href')); return h ? new URL(h, location.href).href : ''; } catch (_) { return ''; } };
   function screenResults(items) {
     const list = Array.from(items);
     const inList = list;
