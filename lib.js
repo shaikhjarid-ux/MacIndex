@@ -51,6 +51,25 @@
     return /^[A-Za-z0-9:_-]{6,80}$/.test(v) && !/^(PASTE|YOUR)/i.test(v);
   }
 
+  /* The engine IDs for one tab: the main "cx" first, then any extra engines (their results are added
+     underneath, duplicates removed). Invalid or repeated IDs are dropped. */
+  const MAX_EXTRA_CX = 3;
+  function extraCxList(list, main) {
+    const seen = new Set([String(main || '').trim()]);
+    const out = [];
+    for (const x of Array.isArray(list) ? list : []) {
+      const v = String(x || '').trim();
+      if (!validCx(v) || seen.has(v)) continue;
+      seen.add(v); out.push(v);
+      if (out.length >= MAX_EXTRA_CX) break;
+    }
+    return out;
+  }
+  function cxList(e) {
+    const main = String((e && e.cx) || '').trim();
+    return [...(validCx(main) ? [main] : []), ...extraCxList(e && e.extraCx, main)];
+  }
+
   /* ---------- Google site entries ----------
      An entry is a host, or a host plus a path, exactly as it would go in the
      "Sites to search" box of a Programmable Search Engine:
@@ -242,6 +261,8 @@
       const sites = parseSiteList(Array.isArray(e.domains) ? e.domains.slice(0, MAX_DOMAINS) : []);
       if (report) report.rejected.push(...sites.rejected);
       out.cse[t] = { cx: cut(e.cx, 100), domains: sites.sites };
+      const extra = extraCxList(e.extraCx, out.cse[t].cx);
+      if (extra.length) out.cse[t].extraCx = extra;
       out.sources[t] = dedupeSources((Array.isArray(src.sources && src.sources[t]) ? src.sources[t] : []).slice(0, MAX_SOURCES).map(sanitizeSource).filter(Boolean));
       out.filters[t] = sanitizeFilters(src.filters && src.filters[t]).slice(0, MAX_FILTERS);
       out.suggestions[t] = (Array.isArray(src.suggestions && src.suggestions[t]) ? src.suggestions[t] : [])
@@ -337,7 +358,7 @@
 
   return {
     TABS, TAB_LABEL, QUERY_PARAMS, USAGE_ADD, USAGE_REMOVE,
-    lc, clone, slug,
+    lc, clone, slug, extraCxList, cxList, MAX_EXTRA_CX,
     buildUrl, hostOf, homeOf, validCx, autoName, convertTemplate,
     parseSite, parseSiteList, cleanDomains, siteListText, urlMatches, sanitizeSource, sanitizeFilters, normalizeConfig, applyOverrides, diffOverrides, buildExport,
     normTab, parseCommand, parseAdd, parseRemove

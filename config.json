@@ -21,6 +21,7 @@
     },
     "games": {
       "cx": "e2a4b264760734ef8",
+      "extraCx": ["1468e5d5ac2694c95"],
       "domains": [
         "www.codeweavers.com/compatibility",
         "applegamingwiki.com",

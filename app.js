@@ -270,7 +270,7 @@
     $('#resultsMeta').textContent = TAB_LABEL[state.tab] + ' · web results from Google' +
       (f ? ' · “' + f.term + '” added to your search' : '');
 
-    const cx = state.cfg.cse[state.tab].cx;
+    const cx = L.cxList(state.cfg.cse[state.tab]).join(','); // main engine first, then any extra engines
     const domains = state.cfg.cse[state.tab].domains;
     const key = [state.tab, cx, fullQuery(), domains.join(',')].join('|');
     if (key === frameKey) return;
@@ -317,7 +317,7 @@
     clearTimeout(frameTimer);
     setPending(true);
 
-    if (!L.validCx(cx)) {
+    if (!cx) {
       if (frameEl().getAttribute('data-loaded')) navigateFrame('about:blank');
       frameEl().removeAttribute('data-loaded');
       showStatus('setup');
@@ -412,7 +412,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261203'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261205'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_ADDRESS = '0x95c4f69472DA9Da7cC8E22F09124a9562874214B';
   const SUPPORT_GITHUB = 'https://github.com/shaikhjarid-ux/MacIndex';
 
@@ -503,7 +503,7 @@
 
   function openAdmin() {
     state.draft = clone(state.cfg);
-    for (const t of TABS) state.draft.cse[t].domainsText = state.draft.cse[t].domains.join('\n');
+    for (const t of TABS) { state.draft.cse[t].domainsText = state.draft.cse[t].domains.join('\n'); state.draft.cse[t].extraText = (state.draft.cse[t].extraCx || []).join(', '); }
     renderAdmin();
     const d = $('#adminDrawer');
     if (!d.open) d.showModal();
@@ -529,9 +529,12 @@
       }
       const cx = String(d.cse[t].cx || '').trim();
       if (cx && !L.validCx(cx) && !/^(PASTE|YOUR)/i.test(cx)) return fail(TAB_LABEL[t] + ': that search engine ID doesn’t look right.');
+      const extraRaw = String(d.cse[t].extraText || '').split(/[\s,]+/).filter(Boolean);
+      const badExtra = extraRaw.find((x) => !L.validCx(x));
+      if (badExtra) return fail(TAB_LABEL[t] + ': “' + badExtra + '” isn’t a valid extra search engine ID.');
       const sites = L.parseSiteList(d.cse[t].domainsText);
       if (sites.rejected.length) return fail(TAB_LABEL[t] + ': “' + sites.rejected[0] + '” isn’t a valid site. Use a domain, or a domain with a path.');
-      out.cse[t] = { cx, domains: sites.sites };
+      out.cse[t] = { cx, domains: sites.sites, extraCx: extraRaw };
     }
 
     state.cfg = L.normalizeConfig(out);
@@ -576,6 +579,8 @@
 
     const cx = h('input', { class: 'field mono', value: d.cse[t].cx, placeholder: 'Search engine ID (cx)', 'aria-label': TAB_LABEL[t] + ' search engine ID', spellcheck: 'false' });
     cx.addEventListener('input', () => { d.cse[t].cx = cx.value; });
+    const extra = t === 'games' ? h('input', { class: 'field mono', value: d.cse[t].extraText || '', placeholder: 'Extra engine IDs, comma separated (optional)', 'aria-label': TAB_LABEL[t] + ' extra search engine IDs', spellcheck: 'false' }) : null;
+    if (extra) extra.addEventListener('input', () => { d.cse[t].extraText = extra.value; });
     const ta = h('textarea', { class: 'field mono', 'aria-label': TAB_LABEL[t] + ' Google domains', spellcheck: 'false', rows: '5' });
     ta.value = d.cse[t].domainsText;
     ta.addEventListener('input', () => { d.cse[t].domainsText = ta.value; });
@@ -589,7 +594,7 @@
         h('button', { type: 'button', class: 'btn btn-small', onclick: () => { list.push({ name: '', url: '', category: 'Added by you', note: '', login: false }); renderAdmin(); } }, '+ Add')),
       h('div', { class: 'stack' }, rows.length ? rows : h('p', { class: 'hint', text: 'No sources.' })),
       h('h4', { text: 'Google engine' }),
-      h('div', { class: 'stack' }, cx, ta, h('div', { class: 'row' }, copy,
+      h('div', { class: 'stack' }, cx, extra, ta, h('div', { class: 'row' }, copy,
         h('span', { class: 'hint', style: { margin: '0' }, text: 'One domain per line. This list must match the engine’s settings in Google.' })))
     );
   }
@@ -726,7 +731,7 @@
         const report = { rejected: [] };
         const imported = L.normalizeConfig(obj, report);
         state.draft = clone(imported);
-        for (const t of TABS) state.draft.cse[t].domainsText = state.draft.cse[t].domains.join('\n');
+        for (const t of TABS) { state.draft.cse[t].domainsText = state.draft.cse[t].domains.join('\n'); state.draft.cse[t].extraText = (state.draft.cse[t].extraCx || []).join(', '); }
         renderAdmin();
         toast('Imported' + (report.rejected.length ? ' (' + report.rejected.length + ' invalid site entries ignored)' : '') + '. Review it, then click Save changes.');
       } catch (err) {

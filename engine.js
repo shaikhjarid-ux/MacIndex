@@ -3,6 +3,9 @@
    Runs inside engine.html (an iframe of the main page). Loads ONE Google
    Programmable Search engine and runs ONE query, both taken from the URL:
      engine.html?cx=<engine id>&q=<query>&rid=<request id>&domains=a.com,b.com
+   With several engine IDs (cx=a,b) this page is a host: it shows one single-engine copy of itself
+   (leaf=0, leaf=1, ...) per engine, one under the other, hides repeats of a page already shown by an
+   earlier engine, and reports the combined count and height as if it were one engine.
    It reports back to the parent with postMessage:
      height  { h }                 content height, so the iframe can fit it
      results { total, off, h }     results are on screen (h = their height)
@@ -14,7 +17,9 @@
   'use strict';
   const L = window.MacIndexLib;
   const params = new URLSearchParams(location.search);
-  const cx = (params.get('cx') || '').trim();
+  const cxs = (params.get('cx') || '').split(',').map((c) => c.trim()).filter(Boolean);
+  const cx = cxs[0] || '';
+  const leafIdx = params.get('leaf');   // set when this page is one engine inside a host page
   const q = (params.get('q') || '').trim().slice(0, 400);
   const rid = params.get('rid') || '';
   const domains = L.cleanDomains((params.get('domains') || '').split(','));
@@ -23,7 +28,94 @@
 
   function post(type, extra) {
     if (window.parent === window) return;
-    window.parent.postMessage({ source: 'macindex-engine', rid, type, ...(extra || {}) }, location.origin);
+    window.parent.postMessage({ source: 'macindex-engine', rid, type, ...(leafIdx !== null ? { leaf: Number(leafIdx) } : {}), ...(extra || {}) }, location.origin);
+  }
+
+  /* The same page, whatever small differences in the address: host + path + query, no www, no trailing slash. */
+  function canon(u) {
+    try { const x = new URL(u); return x.hostname.replace(/^www\./, '').toLowerCase() + x.pathname.replace(/\/+$/, '') + x.search; } catch (_) { return String(u); }
+  }
+
+  /* ---------- host mode: several engines, one frame ---------- */
+  if (cxs.length > 1 && leafIdx === null) {
+    const GAP = 8;          // px between engines' results
+    const GRACE_MS = 2500;  // after the first results appear, wait this long for the others before revealing
+    const bad = !q || !cxs.every((c) => L.validCx(c));
+    if (bad) { post('error', { reason: 'bad-params' }); return; }
+    const st = cxs.map(() => ({ state: 'pending', urls: [], total: 0, h: 0, reason: '' }));
+    const frames = cxs.map((c, i) => {
+      const f = document.createElement('iframe');
+      f.className = 'leaf';
+      f.title = 'Google web results ' + (i + 1);
+      f.style.cssText = 'display:block;width:100%;height:0;border:0;margin:0;overflow:hidden'; // not display:none, or the engine inside would never lay out
+      f.setAttribute('scrolling', 'no');
+      f.src = 'engine.html?v=' + encodeURIComponent(params.get('v') || '') + '&leaf=' + i + '&cx=' + encodeURIComponent(c) + '&q=' + encodeURIComponent(q) +
+        '&rid=' + encodeURIComponent(rid) + '&domains=' + encodeURIComponent(params.get('domains') || '');
+      return f;
+    });
+    wrap.style.padding = '0';
+    document.documentElement.style.overflow = 'hidden';
+    box.replaceChildren(...frames);
+    const sentHide = cxs.map(() => '');
+    let firstAt = 0;
+    let revealed = false;
+    let lastTotal = -1;
+    let lastH = -1;
+    let graceTimer = null;
+
+    function update() {
+      /* An engine hides any page an earlier engine already shows. */
+      st.forEach((s, i) => {
+        const keys = [];
+        for (let j = 0; j < i; j++) if (st[j].state === 'results') keys.push(...st[j].urls.map(canon));
+        const sig = JSON.stringify(keys);
+        if (sig !== sentHide[i]) {
+          sentHide[i] = sig;
+          try { frames[i].contentWindow.postMessage({ type: 'hide', keys }, location.origin); } catch (_) { /* frame gone */ }
+        }
+      });
+      let total = 0; let h = 0; let shown = 0;
+      st.forEach((s, i) => {
+        const on = s.state === 'results' && s.h > 0;
+        frames[i].style.marginTop = on && shown ? GAP + 'px' : '0';
+        frames[i].style.height = on ? s.h + 'px' : '0';
+        if (on) { total += s.total; h += s.h + (shown ? GAP : 0); shown++; }
+      });
+      const pending = st.some((s) => s.state === 'pending');
+      const any = st.some((s) => s.state === 'results');
+      if (any && !firstAt) { firstAt = Date.now(); graceTimer = setTimeout(update, GRACE_MS + 20); }
+      const ready = any && shown > 0 && (!pending || Date.now() - firstAt >= GRACE_MS);
+      if (ready) {
+        if (!revealed || total !== lastTotal) { revealed = true; lastTotal = total; lastH = h; post('results', { total, off: 0, h }); } else if (h !== lastH) { lastH = h; post('height', { h }); }
+        return;
+      }
+      if (!pending && !any && !revealed) {
+        if (st.every((s) => s.state === 'error')) post('error', { reason: st[0].reason || 'execute-failed' });
+        else post('empty');
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.source !== 'macindex-engine' || d.rid !== rid || !Number.isInteger(d.leaf) || !st[d.leaf]) return;
+      if (e.source !== frames[d.leaf].contentWindow) return;
+      const s = st[d.leaf];
+      switch (d.type) {
+        case 'results': case 'items': s.state = 'results'; s.urls = Array.isArray(d.urls) ? d.urls : []; s.total = d.total || 0; if (d.h) s.h = d.h; break;
+        case 'height': if (s.state === 'results' && d.h > 0) s.h = d.h; break;
+        case 'empty': s.state = 'empty'; s.urls = []; s.total = 0; s.h = 0; break;
+        case 'error': s.state = 'error'; s.reason = d.reason || ''; s.urls = []; s.total = 0; s.h = 0; break;
+        case 'page': post('page'); return;
+        case 'key': { const { source, rid: _r, leaf, type, ...rest } = d; post('key', rest); return; }
+        default: return;
+      }
+      update();
+    });
+    document.addEventListener('keydown', (e) => {
+      const slash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (slash) e.preventDefault();
+    });
+    return;
   }
 
   if (!L.validCx(cx) || !q) { post('error', { reason: 'bad-params' }); return; }
@@ -87,6 +179,7 @@
     const have = tokenize((t ? t.textContent : '') + ' ' + hrefOf(el));
     return words.filter((w) => have.some((h) => h === w || (w.length >= 4 && h.startsWith(w)))).length;
   }
+  let hideKeys = new Set();   // pages an earlier engine already shows (set by the host page)
   function screenResults(items) {
     const list = Array.from(items);
     let keep = list;
@@ -96,7 +189,7 @@
       const half = list.filter((el) => score.get(el) >= Math.ceil(words.length / 2));
       keep = all.length ? all : (half.length ? half : list);
     }
-    const set = new Set(keep);
+    const set = new Set(keep.filter((el) => !hideKeys.has(canon(hrefOf(el)))));
     list.forEach((el) => { if (set.has(el)) el.classList.remove('mx-hide'); else el.classList.add('mx-hide'); });
     return set.size;
   }
@@ -111,11 +204,19 @@
     reportHeight();
     const visible = Array.from(items).some((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0);
     const state = visible ? 'results' : (items.length && !kept) ? 'empty' : (!items.length && box.querySelector('.gs-no-results-result')) ? 'empty' : '';
+    if (leafIdx !== null && state === 'results') {
+      const u = JSON.stringify(shownUrls(items));
+      if (u !== lastUrls && last === 'results') { lastUrls = u; post('items', { total: kept, h: measure(), urls: JSON.parse(u) }); }
+      lastUrls = u;
+    }
     if (!state || state === last) return;
     last = state;
     if (state !== 'results') { post(state); return; }
-    post('results', { total: kept, off: 0, h: measure() });
+    post('results', { total: kept, off: 0, h: measure(), urls: shownUrls(items) });
   }
+  /* Addresses of the results that are on screen (used by a host page to remove repeats). */
+  const shownUrls = (items) => Array.from(items).filter((el) => !el.classList.contains('mx-hide')).map(hrefOf).filter(Boolean);
+  let lastUrls = '';
   function queue() {
     if (!queued) { queued = true; requestAnimationFrame(inspect); }
   }
@@ -128,6 +229,11 @@
     ro.observe(box);
   }
   window.addEventListener('load', queue);
+  window.addEventListener('message', (e) => {
+    if (leafIdx === null || e.source !== window.parent || e.origin !== location.origin) return;
+    const d = e.data;
+    if (d && d.type === 'hide' && Array.isArray(d.keys)) { hideKeys = new Set(d.keys.map(String)); last = last === 'results' || last === 'empty' ? 'recheck' : last; queue(); }
+  });
 
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('.gsc-cursor-page')) post('page');
