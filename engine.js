@@ -43,7 +43,8 @@
     const GRACE_MS = 2500;  // after the first results appear, wait this long for the others before revealing
     const bad = !q || !cxs.every((c) => L.validCx(c));
     if (bad) { post('error', { reason: 'bad-params' }); return; }
-    const st = cxs.map(() => ({ state: 'pending', urls: [], total: 0, h: 0, reason: '' }));
+    const st = cxs.map(() => ({ state: 'pending', urls: [], total: 0, h: 0, reason: '', rel: false }));
+    const sentStrict = cxs.map((_, i) => i > 0);
     const frames = cxs.map((c, i) => {
       const f = document.createElement('iframe');
       f.className = 'leaf';
@@ -75,6 +76,14 @@
           try { frames[i].contentWindow.postMessage({ type: 'hide', keys }, location.origin); } catch (_) { /* frame gone */ }
         }
       });
+      /* An engine with only loose matches is switched to strict when another engine has relevant ones. */
+      st.forEach((s, i) => {
+        const strict = i > 0 || st.some((o, j) => j !== i && o.state === 'results' && o.rel);
+        if (strict !== sentStrict[i]) {
+          sentStrict[i] = strict;
+          try { frames[i].contentWindow.postMessage({ type: 'strict', on: strict }, location.origin); } catch (_) { /* frame gone */ }
+        }
+      });
       let total = 0; let h = 0; let shown = 0;
       st.forEach((s, i) => {
         const on = s.state === 'results' && s.h > 0;
@@ -86,7 +95,7 @@
       const lastOn = st.reduce((acc, s, i) => (s.state === 'results' && s.h > 0 ? i : acc), -1);
       frames.forEach((f, i) => { try { f.contentDocument.documentElement.classList.toggle('mx-nobrand', lastOn >= 0 && i !== lastOn); } catch (_) { /* not loaded yet */ } });
       const pending = st.some((s) => s.state === 'pending');
-      const any = st.some((s) => s.state === 'results');
+      const any = st.some((s) => s.state === 'results' && (s.rel || !pending));   // loose matches wait until every engine has answered
       if (any && !firstAt) { firstAt = Date.now(); graceTimer = setTimeout(update, GRACE_MS + 20); }
       const ready = any && shown > 0 && (!pending || Date.now() - firstAt >= GRACE_MS);
       if (ready) {
@@ -106,9 +115,9 @@
       if (e.source !== frames[d.leaf].contentWindow) return;
       const s = st[d.leaf];
       switch (d.type) {
-        case 'results': case 'items': s.state = 'results'; s.urls = Array.isArray(d.urls) ? d.urls : []; s.total = d.total || 0; if (d.h) s.h = d.h; break;
+        case 'results': case 'items': s.state = 'results'; s.rel = d.rel !== false; s.urls = Array.isArray(d.urls) ? d.urls : []; s.total = d.total || 0; if (d.h) s.h = d.h; break;
         case 'height': if (s.state === 'results' && d.h > 0) s.h = d.h; break;
-        case 'empty': s.state = 'empty'; s.urls = []; s.total = 0; s.h = 0; break;
+        case 'empty': s.state = 'empty'; s.rel = d.rel === true; s.urls = []; s.total = 0; s.h = 0; break;
         case 'error': s.state = 'error'; s.reason = d.reason || ''; s.urls = []; s.total = 0; s.h = 0; break;
         case 'page': post('page'); return;
         case 'key': { const { source, rid: _r, leaf, type, ...rest } = d; post('key', rest); return; }
@@ -185,16 +194,29 @@
     return words.filter((w) => have.some((h) => h === w || (w.length >= 4 && h.startsWith(w)))).length;
   }
   let hideKeys = new Set();   // pages an earlier engine already shows (set by the host page)
+  /* With several engines, an engine with nothing relevant must not fill the page with loose matches when
+     another engine has relevant results (the host switches strict mode on for it). A second engine is always strict. */
+  let strictMode = leafIdx !== null && Number(leafIdx) > 0;
+  let rel = true;             // does this engine have results whose titles/addresses really match the search?
   function screenResults(items) {
     const list = Array.from(items);
     let keep = list;
+    rel = true;
     if (words.length) {
       const score = new Map(list.map((el) => [el, hits(el)]));
       const all = list.filter((el) => score.get(el) === words.length);
       const half = list.filter((el) => score.get(el) >= Math.ceil(words.length / 2));
-      keep = all.length ? all : (half.length ? half : list);
+      rel = all.length > 0 || half.length > 0;
+      keep = all.length ? all : (half.length ? half : (strictMode ? [] : list));
     }
-    const set = new Set(keep.filter((el) => !hideKeys.has(canon(hrefOf(el)))));
+    /* The same page twice (trailing slash, www, ...) counts once, here and across engines. */
+    const seen = new Set();
+    const set = new Set();
+    keep.forEach((el) => {
+      const k = canon(hrefOf(el));
+      if (hideKeys.has(k) || seen.has(k)) return;
+      seen.add(k); set.add(el);
+    });
     list.forEach((el) => { if (set.has(el)) el.classList.remove('mx-hide'); else el.classList.add('mx-hide'); });
     return set.size;
   }
@@ -211,17 +233,18 @@
     const state = visible ? 'results' : (items.length && !kept) ? 'empty' : (!items.length && box.querySelector('.gs-no-results-result')) ? 'empty' : '';
     if (leafIdx !== null && state === 'results') {
       const u = JSON.stringify(shownUrls(items));
-      if (u !== lastUrls && last === 'results') { lastUrls = u; post('items', { total: kept, h: measure(), urls: JSON.parse(u) }); }
-      lastUrls = u;
+      if ((u !== lastUrls || rel !== lastRel) && last === 'results') { post('items', { total: kept, h: measure(), urls: JSON.parse(u), rel }); }
+      lastUrls = u; lastRel = rel;
     }
     if (!state || state === last) return;
     last = state;
-    if (state !== 'results') { post(state); return; }
-    post('results', { total: kept, off: 0, h: measure(), urls: shownUrls(items) });
+    if (state !== 'results') { post(state, { rel }); return; }
+    post('results', { total: kept, off: 0, h: measure(), urls: shownUrls(items), rel });
   }
   /* Addresses of the results that are on screen (used by a host page to remove repeats). */
   const shownUrls = (items) => Array.from(items).filter((el) => !el.classList.contains('mx-hide')).map(hrefOf).filter(Boolean);
   let lastUrls = '';
+  let lastRel = true;
   function queue() {
     if (!queued) { queued = true; requestAnimationFrame(inspect); }
   }
@@ -237,6 +260,7 @@
   window.addEventListener('message', (e) => {
     if (leafIdx === null || e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data;
+    if (d && d.type === 'strict') { strictMode = !!d.on; last = last === 'results' || last === 'empty' ? 'recheck' : last; queue(); return; }
     if (d && d.type === 'measure') { lastH = -1; queue(); return; }
     if (d && d.type === 'hide' && Array.isArray(d.keys)) { hideKeys = new Set(d.keys.map(String)); last = last === 'results' || last === 'empty' ? 'recheck' : last; queue(); }
   });

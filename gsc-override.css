@@ -312,3 +312,7 @@ a.gs-title:hover, a.gs-title:hover * { text-decoration: underline !important; te
 
 /* Two engines in one frame: only the last one shows "Enhanced by Google". */
 html.mx-nobrand .gcsc-more-maybe-branding-root, html.mx-nobrand .gcsc-branding { display: none !important; }
+
+/* Google's own "About N results (x seconds)" line is an estimate over the whole web and never matches what is
+   shown after screening. MacIndex's status line shows the real count. */
+.gsc-above-wrapper-area, .gsc-above-wrapper-area-container, .gsc-result-info-container, .gsc-result-info { display: none !important; }
