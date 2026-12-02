@@ -131,6 +131,8 @@ kbd {
   color: var(--text); font: inherit; font-size: 26px;
 }
 .searchbar input::placeholder { color: #6E7482; }
+.searchbar input { text-overflow: ellipsis; }
+@media (max-width: 420px) { .searchbar input.is-typing::placeholder { font-size: 14px; } } /* the longest funny messages must fit a phone */
 .kbd-group { display: inline-flex; flex: none; }
 .searchbar:focus-within .kbd-group, .searchbar.has-text .kbd-group { display: none; }
 
@@ -348,20 +350,32 @@ select.field { appearance: none; padding-right: 28px; background-image: linear-g
 }
 
 /* ---------- Support Me dialog ---------- */
-.support-block + .support-block { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
-.support-block h3 { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
-.support-block p { font-size: 14px; color: var(--text-2); margin-bottom: 12px; }
-.support-addr { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
-.support-addr code { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; user-select: all; }
-.support-block.support-center { text-align: center; }
-.support-msg { text-align: center; font-size: 15px; color: var(--text); }
-.support-link { display: flex; width: fit-content; max-width: 100%; margin: 0 auto; justify-content: center; text-align: center; font-size: 13px; }
-@media (max-width: 360px) { .support-link { font-size: 12px; padding: 0 8px; } }
+.support-intro { font-size: 14px; line-height: 1.6; color: var(--text-2); margin-bottom: 14px; }
+.support-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.support-list li { font-size: 14px; line-height: 1.6; color: var(--text-2); min-width: 0; }
+.support-list strong { font-weight: 600; color: var(--text); }
+.support-list a { color: var(--ix-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(154,160,255,.45); }
+.support-list a:hover { text-decoration-color: currentColor; }
+.addr-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; margin-top: 8px; padding: 10px 12px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.addr-copy:hover { border-color: var(--ix-2); }
+.addr-copy:focus-visible { outline: 2px solid var(--ix-2); outline-offset: 2px; }
+.addr-copy code { font-family: var(--mono); font-size: 12.5px; color: var(--ix-2); overflow-wrap: anywhere; word-break: break-all; }
+.addr-hint { font: 500 11px/1.4 var(--mono); color: var(--text-3); }
+.addr-copy.is-copied { border-color: var(--ix-2); }
+.addr-copy.is-copied .addr-hint { color: var(--ix-2); }
 
-/* ---------- Footer: home only ---------- */
+/* ---------- DMCA ---------- */
+.modal.modal-sm { width: min(440px, calc(100vw - 24px)); }
+.dmca-text { font-size: 14px; line-height: 1.65; color: var(--text-2); }
+.footer-link { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }
+.footer-link:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link:focus-visible { outline: 2px solid var(--ix-2); outline-offset: 2px; }
+
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 56px; min-height: 44px; border-top: 1px solid var(--border); font: 500 11px/1.4 var(--mono); color: #6E7482; }
 .footer kbd { padding: 0; background: none; border: 0; color: var(--text-2); font-size: 11px; }
 .footer-keys { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; justify-content: flex-end; }
 body.has-results .footer { display: none; }
 @media (max-width: 600px) { .footer { padding: 0 16px; } .footer-keys { display: none; } }
 .support-addr .btn { min-width: 72px; flex: none; }
+
+/* ---- Community topics (extra results under the Google ones) ---- */

@@ -208,6 +208,72 @@
     if (!seg.classList.contains('placed')) requestAnimationFrame(() => seg.classList.add('placed'));
   }
 
+  /* Rotating typewriter placeholder. Runs only while the box is empty, unfocused, the page is visible and
+     the visitor hasn't asked for reduced motion; focusing or typing stops it at once and restores the plain
+     placeholder. It only ever changes the placeholder, never the value. */
+  const HINTS = {
+    software: [
+      'find an app that fixes my life...', 'please tell me there’s a Mac version...', 'an app that just works (hopefully)...',
+      'there has to be an app for that...', 'searching so you don’t have to...', 'what am I even looking for...',
+      'surely someone made this already...', 'entering my productivity era...', 'looking for something useful for once...',
+      'downloading things is my hobby...', 'this better be worth the storage...', 'another tab, another adventure...',
+      'I have absolutely no plan...', 'let’s make life slightly easier...', 'the search for something continues...'
+    ],
+    games: [
+      'one more game won’t hurt...', 'what can my Mac actually run?...', 'my free time has made a mistake...',
+      'just one more game, I promise...', 'I definitely have time for this...', 'find my next 2 AM regret...',
+      'avoiding responsibilities successfully...', 'surely this won’t consume 100 hours...', 'looking for a totally normal game...',
+      'my backlog needs more games...', 'installing first, thinking later...', 'I came here for one game...',
+      'free time? never heard of it...', 'today’s bad decision starts here...', 'I was only looking...'
+    ]
+  };
+  const TYPE_MS = 35, ERASE_MS = 20, HOLD_MS = 1400, GAP_MS = 350, RESUME_MS = 500;
+  const typer = (() => {
+    const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    let timer = 0;
+    let running = false;
+    let last = -1;
+    const input = () => $('#q');
+    const can = () => !reduce.matches && !document.hidden && input().value === '' && document.activeElement !== input();
+    function plain() { input().placeholder = PLACEHOLDER[state.tab]; }
+    function stop() { running = false; clearTimeout(timer); input().classList.remove('is-typing'); plain(); }
+    function later(fn, ms) { timer = setTimeout(() => { if (!running) return; if (!can()) { stop(); return; } fn(); }, ms); }
+    function next() {
+      const list = HINTS[state.tab] || HINTS.software;
+      let i;
+      do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === last);
+      last = i;
+      const msg = list[i];
+      let n = 0;
+      const type = () => { n++; input().placeholder = msg.slice(0, n); if (n < msg.length) later(type, TYPE_MS); else later(erase, HOLD_MS); };
+      const erase = () => { n--; input().placeholder = n > 0 ? msg.slice(0, n) : ' '; if (n > 0) later(erase, ERASE_MS); else later(next, GAP_MS); };
+      later(type, TYPE_MS);
+    }
+    function start() {
+      stop();
+      if (!can()) return;
+      running = true;
+      input().classList.add('is-typing');
+      later(next, 0);
+    }
+    return {
+      start, stop,
+      /* After anything that may have changed the box or the tab. */
+      refresh() { start(); },
+      init() {
+        const el = input();
+        el.addEventListener('focus', stop);
+        el.addEventListener('input', () => { if (el.value) stop(); });
+        el.addEventListener('keydown', stop);
+        el.addEventListener('blur', () => { clearTimeout(timer); timer = setTimeout(start, RESUME_MS); });
+        $('#searchForm').addEventListener('submit', stop);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+        if (reduce.addEventListener) reduce.addEventListener('change', start);
+        start();
+      }
+    };
+  })();
+
   function render() {
     const input = $('#q');
     document.body.classList.toggle('is-hero', !state.q);
@@ -217,6 +283,7 @@
     seg.dataset.active = state.tab;
     seg.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab)));
     input.placeholder = PLACEHOLDER[state.tab];
+    typer.refresh();
     syncInputUi();
     placeThumb();
     if (!state.q) setLine('idle', 'ready');
@@ -412,9 +479,9 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261205'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
-  const SUPPORT_ADDRESS = '0x95c4f69472DA9Da7cC8E22F09124a9562874214B';
-  const SUPPORT_GITHUB = 'https://github.com/shaikhjarid-ux/MacIndex';
+  const APP_VERSION = '20261206'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
+  const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
   function openSupport() {
     renderSupport();
@@ -426,21 +493,22 @@
   function renderSupport() {
     const body = $('#supportBody');
     if (!body) return;
-    const copyBtn = h('button', { type: 'button', class: 'btn btn-small', 'aria-label': 'Copy crypto support address' }, 'Copy');
-    copyBtn.addEventListener('click', async () => {
-      const ok = await copyText(SUPPORT_ADDRESS);
-      if (ok) { copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1800); }
+    const hint = h('span', { class: 'addr-hint', text: 'Click to copy' });
+    const addr = h('button', { type: 'button', class: 'addr-copy', 'aria-label': 'Copy Litecoin address' },
+      h('code', { id: 'supportAddr', text: SUPPORT_LTC }), hint);
+    addr.addEventListener('click', async () => {
+      const ok = await copyText(SUPPORT_LTC);
+      hint.textContent = ok ? 'Copied!' : 'Press and hold to copy';
+      addr.classList.toggle('is-copied', ok);
+      setTimeout(() => { hint.textContent = 'Click to copy'; addr.classList.remove('is-copied'); }, 1800);
       toast(ok ? 'Address copied.' : 'Could not copy automatically. Select the address and copy it.', ok ? 'ok' : 'err');
     });
     body.replaceChildren(
-      h('section', { class: 'support-block' },
-        h('h3', { text: 'Crypto support address' }),
-        h('div', { class: 'support-addr' }, h('code', { id: 'supportAddr', text: SUPPORT_ADDRESS }), copyBtn)
-      ),
-      h('section', { class: 'support-block support-center' },
-        h('h3', { text: 'GitHub' }),
-        h('p', { class: 'support-msg', text: 'Check out my other projects!' }),
-        h('a', { class: 'btn btn-small support-link', href: SUPPORT_GITHUB, target: '_blank', rel: 'noopener noreferrer' }, 'github.com/shaikhjarid-ux/MacIndex ↗')
+      h('p', { class: 'support-intro', text: 'If you\u2019d like to support my work, you can send a crypto donation using the link or direct address below.' }),
+      h('ul', { class: 'support-list' },
+        h('li', null, h('strong', { text: 'Donate with any crypto: ' }),
+          h('a', { href: SUPPORT_NOW, target: '_blank', rel: 'noopener noreferrer', text: 'Donate via NOWPayments' })),
+        h('li', null, h('strong', { text: 'Direct Litecoin (LTC) donation address:' }), addr)
       )
     );
   }
@@ -700,6 +768,8 @@
       if (b) { setTab(b.dataset.tab); input.focus(); }
     });
     $('#btnSupport').addEventListener('click', openSupport);
+    $('#btnDmca').addEventListener('click', () => { const d = $('#dmcaModal'); if (!d.open) d.showModal(); });
+    typer.init();
 
     document.addEventListener('click', (e) => {
       if (e.target instanceof HTMLDialogElement && e.target.open) { e.target.close(); return; }
