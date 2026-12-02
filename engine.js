@@ -38,6 +38,7 @@
 
   /* ---------- host mode: several engines, one frame ---------- */
   if (cxs.length > 1 && leafIdx === null) {
+    const PENDING_H = 900;  // while loading, each engine gets a tall window: a 0px-high frame can leave Google's results unpainted
     const GAP = 8;          // px between engines' results
     const GRACE_MS = 2500;  // after the first results appear, wait this long for the others before revealing
     const bad = !q || !cxs.every((c) => L.validCx(c));
@@ -47,7 +48,7 @@
       const f = document.createElement('iframe');
       f.className = 'leaf';
       f.title = 'Google web results ' + (i + 1);
-      f.style.cssText = 'display:block;width:100%;height:0;border:0;margin:0;overflow:hidden'; // not display:none, or the engine inside would never lay out
+      f.style.cssText = 'display:block;width:100%;height:' + PENDING_H + 'px;border:0;margin:0;overflow:hidden;transform:translateZ(0)'; // not display:none, or the engine inside would never lay out
       f.setAttribute('scrolling', 'no');
       f.src = 'engine.html?v=' + encodeURIComponent(params.get('v') || '') + '&leaf=' + i + '&cx=' + encodeURIComponent(c) + '&q=' + encodeURIComponent(q) +
         '&rid=' + encodeURIComponent(rid) + '&domains=' + encodeURIComponent(params.get('domains') || '');
@@ -78,14 +79,18 @@
       st.forEach((s, i) => {
         const on = s.state === 'results' && s.h > 0;
         frames[i].style.marginTop = on && shown ? GAP + 'px' : '0';
-        frames[i].style.height = on ? s.h + 'px' : '0';
+        frames[i].style.height = on ? s.h + 'px' : s.state === 'pending' ? PENDING_H + 'px' : '0';
         if (on) { total += s.total; h += s.h + (shown ? GAP : 0); shown++; }
       });
+      /* "Enhanced by Google" once, under the last engine that shows results. */
+      const lastOn = st.reduce((acc, s, i) => (s.state === 'results' && s.h > 0 ? i : acc), -1);
+      frames.forEach((f, i) => { try { f.contentDocument.documentElement.classList.toggle('mx-nobrand', lastOn >= 0 && i !== lastOn); } catch (_) { /* not loaded yet */ } });
       const pending = st.some((s) => s.state === 'pending');
       const any = st.some((s) => s.state === 'results');
       if (any && !firstAt) { firstAt = Date.now(); graceTimer = setTimeout(update, GRACE_MS + 20); }
       const ready = any && shown > 0 && (!pending || Date.now() - firstAt >= GRACE_MS);
       if (ready) {
+        if (!revealed) { [400, 1500].forEach((ms) => setTimeout(() => frames.forEach((f) => { try { f.contentWindow.postMessage({ type: 'measure' }, location.origin); } catch (_) { /* gone */ } }), ms)); }
         if (!revealed || total !== lastTotal) { revealed = true; lastTotal = total; lastH = h; post('results', { total, off: 0, h }); } else if (h !== lastH) { lastH = h; post('height', { h }); }
         return;
       }
@@ -232,6 +237,7 @@
   window.addEventListener('message', (e) => {
     if (leafIdx === null || e.source !== window.parent || e.origin !== location.origin) return;
     const d = e.data;
+    if (d && d.type === 'measure') { lastH = -1; queue(); return; }
     if (d && d.type === 'hide' && Array.isArray(d.keys)) { hideKeys = new Set(d.keys.map(String)); last = last === 'results' || last === 'empty' ? 'recheck' : last; queue(); }
   });
 

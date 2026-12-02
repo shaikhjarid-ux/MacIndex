@@ -309,3 +309,6 @@ a.gs-title:hover, a.gs-title:hover * { text-decoration: underline !important; te
 
 /* One page only (at most 15 results), so there are never empty or uneven pages. "Enhanced by Google" stays. */
 .gsc-cursor-box, .gsc-cursor { display: none !important; }
+
+/* Two engines in one frame: only the last one shows "Enhanced by Google". */
+html.mx-nobrand .gcsc-more-maybe-branding-root, html.mx-nobrand .gcsc-branding { display: none !important; }
