@@ -401,6 +401,7 @@
         break;
       case 'results':
         clearTimeout(frameTimer);
+        if (!(d.total > 0)) { setPending(true); showStatus('empty'); break; }
         hideStatus();
         setLine('ok', 'done', TAB_LABEL[state.tab].toLowerCase(), h('span', {}, (d.total || 0) + (d.total === 1 ? ' result' : ' results'), h('span', { class: 'status-long', text: ' on this page' })));
         /* Set the real height first, then reveal. engine.js only sends 'results' once they have a size. */
@@ -447,9 +448,14 @@
     } else if (kind === 'empty') {
       setLine('warn', 'no results', TAB_LABEL[state.tab].toLowerCase());
       const f = activeFilter();
+      const what = state.tab === 'games' ? 'game' : 'software';
+      s.classList.add('is-empty');
       s.replaceChildren(
-        h('strong', { text: 'No results for “' + state.q + '”' }),
-        'Google found nothing in the ' + TAB_LABEL[state.tab].toLowerCase() + ' sources. Check the spelling or try fewer words.',
+        h('strong', { text: 'Oh no... nothing found! (╥﹏╥)' }),
+        h('p', { class: 'empty-line', text: 'We couldn’t find any ' + what + ' matching your search...' }),
+        h('p', { class: 'empty-q', text: '“' + state.q + '”' }),
+        h('p', { class: 'empty-line', text: 'Maybe try another keyword? Don’t give up just yet! ♡' }),
+        h('p', { class: 'empty-face', 'aria-hidden': 'true', text: '(｡•́︿•̀｡)' }),
         h('div', { class: 'row' },
           f ? h('button', { type: 'button', class: 'btn btn-small', onclick: () => go({ filter: '' }) }, 'Turn off “' + f.label + '”') : null,
           h('button', { type: 'button', class: 'btn btn-small', onclick: () => setTab(o) }, 'Try in ' + TAB_LABEL[o]))
@@ -473,7 +479,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261210'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261211'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 

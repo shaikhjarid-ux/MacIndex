@@ -222,6 +222,7 @@
   }
 
   let last = '';
+  let emptyTimer = 0;
   let queued = false;
   function inspect() {
     queued = false;
@@ -235,6 +236,12 @@
       const u = JSON.stringify(shownUrls(items));
       if ((u !== lastUrls || rel !== lastRel) && last === 'results') { post('items', { total: kept, h: measure(), urls: JSON.parse(u), rel }); }
       lastUrls = u; lastRel = rel;
+    }
+    /* Google can re-run the search (for example after the visitor takes its spelling fix) and end up with an empty
+       list without ever drawing its own "no results" box. If results were showing and have vanished, say so. */
+    clearTimeout(emptyTimer);
+    if (!state && (last === 'results' || box.querySelector('.gsc-results-wrapper-visible, .gsc-resultsbox-visible')) && !Array.from(items).some((el) => !el.classList.contains('mx-hide'))) {
+      emptyTimer = setTimeout(() => { if (last !== 'empty' && !Array.from(box.querySelectorAll('.gsc-webResult.gsc-result:not(.gsc-promotion)')).some((el) => el.getClientRects().length > 0)) { last = 'empty'; post('empty', { rel }); } }, 1200);
     }
     if (!state || state === last) return;
     last = state;
