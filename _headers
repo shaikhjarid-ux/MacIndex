@@ -33,3 +33,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /config.json
   Cache-Control: no-cache
+
+# The service worker and manifest are always revalidated, so an update is picked up straight away.
+/sw.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache

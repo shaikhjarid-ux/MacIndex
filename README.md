@@ -79,3 +79,16 @@ The browser tests swap Google's script for a stand-in, so they test MacIndex, no
 - Google's ads and "Powered by Google" line are restyled but left visible, as the free engine requires.
 - The main page has a strict Content-Security-Policy (in `index.html`, and in `_headers` on Cloudflare). If you add an analytics script, allow it in both.
 - MacIndex only links to other sites and isn't affiliated with Apple.
+
+
+## Two Google engines for Games
+
+`config.json` → `cse.games` has the main engine in `cx` and extra engines in `extraCx` (currently `1468e5d5ac2694c95`, the hybrid/multi-platform sites engine that adds "Mac" OR "macOS" on Google's side). When a tab has extra engines, `engine.html` shows one engine under another inside the same results frame, hides any page an earlier engine already showed, and reports one combined count and height. If one engine is empty or fails, the other's results still show; only when all fail or are empty does the normal error / "no results" message appear. Software has no extra engines and works as before. In the Source Manager (`/admin`), the Games card has an "Extra engine IDs" box (comma separated).
+
+## Install as an app (PWA)
+
+MacIndex is an installable web app, still a plain static site (no backend, no installer): `manifest.json`, `sw.js` and `icons/`.
+
+- Safari on Mac: File → Add to Dock. iPhone/iPad: Share → Add to Home Screen. Chrome / Edge (Mac, Windows, Android): the footer's "Install MacIndex" link uses the browser's own install prompt, or shows where to click if the browser doesn't offer one. Firefox on computers can't install sites, so no link is shown there.
+- `sw.js` only keeps MacIndex's own static files. It never caches `engine.html` or anything from Google, so search results are always live. Offline you get the page, not results.
+- Bump the version in four places together: `?v=` in `index.html` and `engine.html`, `APP_VERSION` in `app.js`, and `VERSION` in `sw.js`. `python3 tests/e2e_pwa.py` checks they agree.

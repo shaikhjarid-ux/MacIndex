@@ -245,6 +245,8 @@
     /* Google's own "No Results" notice can sit inside a normal result wrapper; it is not a result. */
     const all = box.querySelectorAll('.gsc-webResult.gsc-result:not(.gsc-promotion)');
     const items = Array.from(all).filter((el) => !el.classList.contains('gs-no-results-result') && !el.querySelector('.gs-no-results-result') && el.querySelector('a.gs-title[href], a.gs-title[data-ctorig]'));
+    const cardSet = new Set(items);
+    all.forEach((el) => el.classList.toggle('mx-card', cardSet.has(el)));
     const noRes = !items.length && (all.length > 0 || !!box.querySelector('.gs-no-results-result'));
     addSources(items);
     const kept = screenResults(items);

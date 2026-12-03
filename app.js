@@ -268,6 +268,73 @@
     };
   })();
 
+
+  /* ------------------------------------------------------------------ PWA: install option + service worker */
+  const pwa = (() => {
+    const ua = navigator.userAgent || '';
+    const touchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    const iOS = /iPad|iPhone|iPod/.test(ua) || touchMac;
+    const android = /Android/.test(ua);
+    const edge = /Edg(e|A|iOS)?\//.test(ua);
+    const firefox = /Firefox|FxiOS/.test(ua);
+    const safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(ua);
+    const mac = /Macintosh/.test(ua) && !iOS;
+    const standalone = () => (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches)) || window.navigator.standalone === true;
+    let deferred = null;
+    const btn = () => $('#btnInstall');
+    /* Firefox on a computer cannot install sites as apps, so no button there. */
+    const supported = () => !(firefox && !android && !iOS);
+
+    function help() {
+      const li = (...k) => h('li', {}, ...k);
+      const b = (t) => h('strong', { text: t });
+      if (iOS) return { intro: 'Add MacIndex to your Home Screen:', steps: [li('Tap the ', b('Share'), ' button (the square with an arrow) in your browser.'), li('Choose ', b('Add to Home Screen'), ', then tap ', b('Add'), '.')], note: firefox ? 'If you do not see it, open MacIndex in Safari and try again.' : '' };
+      if (mac && safari) return { intro: 'Add MacIndex to your Dock:', steps: [li('In the menu bar, choose ', b('File → Add to Dock…'), '.'), li('Click ', b('Add'), '.')], note: 'Needs Safari 17 or newer (macOS Sonoma or later).' };
+      if (edge) return { intro: 'Install MacIndex as an app:', steps: [li('Open the ', b('… menu'), ' (top right).'), li('Choose ', b('Apps → Install this site as an app'), ', then ', b('Install'), '.')], note: '' };
+      if (android) return { intro: 'Install MacIndex on your phone:', steps: [li('Open the browser menu (', b('⋮'), ').'), li('Choose ', b('Install app'), ' or ', b('Add to Home screen'), '.')], note: '' };
+      if (firefox) return { intro: '', steps: [], note: 'Firefox on computers cannot install websites as apps. Open MacIndex in Safari, Chrome or Edge to install it.' };
+      return { intro: 'Install MacIndex as an app:', steps: [li('Click the install icon at the right end of the address bar, or open the ', b('⋮ menu'), ' and choose ', b('Install MacIndex'), '.'), li('It may be under ', b('Cast, save, and share'), '. Then click ', b('Install'), '.')], note: mac ? 'Safari users: use File → Add to Dock instead.' : '' };
+    }
+    function showHelp() {
+      const d = $('#installModal');
+      const hp = help();
+      $('#installBody').replaceChildren(
+        hp.intro ? h('p', { class: 'support-intro', text: hp.intro }) : null,
+        hp.steps.length ? h('ol', { class: 'install-steps' }, ...hp.steps) : null,
+        hp.note ? h('p', { class: 'install-note', text: hp.note }) : null
+      );
+      if (!d.open) d.showModal();
+    }
+    function refresh() {
+      const el = btn();
+      if (!el) return;
+      el.hidden = standalone() || !supported();
+    }
+    async function click() {
+      if (deferred) {
+        const ev = deferred; deferred = null;
+        try { ev.prompt(); await ev.userChoice; } catch (_) { /* dismissed or unsupported: nothing to do */ }
+        refresh();
+        return;
+      }
+      showHelp();
+    }
+    function init() {
+      const el = btn();
+      if (el) el.addEventListener('click', click);
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
+      window.addEventListener('appinstalled', () => { deferred = null; if (el) el.hidden = true; });
+      if (window.matchMedia) { const m = window.matchMedia('(display-mode: standalone)'); if (m.addEventListener) m.addEventListener('change', refresh); }
+      refresh();
+      /* Static files only; searches are never cached (see sw.js). */
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+        const reg = () => navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => { /* private mode or blocked: the site works the same without it */ });
+        if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg, { once: true });
+      }
+    }
+    return { init, help, standalone };
+  })();
+
   function render() {
     const input = $('#q');
     document.body.classList.toggle('is-hero', !state.q);
@@ -479,7 +546,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261213'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261214'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
@@ -770,6 +837,7 @@
     $('#btnSupport').addEventListener('click', openSupport);
     $('#btnDmca').addEventListener('click', () => { const d = $('#dmcaModal'); if (!d.open) d.showModal(); });
     typer.init();
+    pwa.init();
 
     document.addEventListener('click', (e) => {
       if (e.target instanceof HTMLDialogElement && e.target.open) { e.target.close(); return; }

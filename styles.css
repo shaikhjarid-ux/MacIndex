@@ -409,3 +409,15 @@ body.has-results .footer { display: none; }
 .support-addr .btn { min-width: 72px; flex: none; }
 
 
+
+/* ---------- Installable app (PWA) ---------- */
+.footer .footer-link.footer-install { grid-column: 1; grid-row: 1; justify-self: start; color: var(--text-3); letter-spacing: .02em; }
+@media (max-width: 600px) { .footer-install { margin-left: auto; } }
+.install-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+.install-steps strong { font-weight: 600; color: var(--text); }
+.install-note { font-size: 13px; line-height: 1.5; color: var(--text-3); }
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+  html { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+  body { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .footer { padding-bottom: env(safe-area-inset-bottom); min-height: calc(44px + env(safe-area-inset-bottom)); }
+}
