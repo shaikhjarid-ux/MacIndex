@@ -39,7 +39,7 @@
   /* ---------- host mode: several engines, one frame ---------- */
   if (cxs.length > 1 && leafIdx === null) {
     const PENDING_H = 900;  // while loading, each engine gets a tall window: a 0px-high frame can leave Google's results unpainted
-    const GAP = -4;         // px between engines' results: each frame already ends with 10px of its own space, so -4 gives the same 6px as between any two cards
+    const GAP = 6;          // px between engines' results: the same as between any two result cards
     const GRACE_MS = 2500;  // after the first results appear, wait this long for the others before revealing
     const bad = !q || !cxs.every((c) => L.validCx(c));
     if (bad) { post('error', { reason: 'bad-params' }); return; }
@@ -84,12 +84,16 @@
           try { frames[i].contentWindow.postMessage({ type: 'strict', on: strict }, location.origin); } catch (_) { /* frame gone */ }
         }
       });
+      /* The last engine keeps its full height (the "Enhanced by Google" line sits under it); every other engine is cut
+         exactly at the bottom of its last card, so the gap between two engines is the same GAP as between any two cards. */
+      const lastOn0 = st.reduce((acc, s, i) => (s.state === 'results' && s.h > 0 ? i : acc), -1);
       let total = 0; let h = 0; let shown = 0;
       st.forEach((s, i) => {
         const on = s.state === 'results' && s.h > 0;
+        const own = on ? (i === lastOn0 ? s.h : (s.hc || s.h)) : 0;
         frames[i].style.marginTop = on && shown ? GAP + 'px' : '0';
-        frames[i].style.height = on ? s.h + 'px' : s.state === 'pending' ? PENDING_H + 'px' : '0';
-        if (on) { total += s.total; h += s.h + (shown ? GAP : 0); shown++; }
+        frames[i].style.height = on ? own + 'px' : s.state === 'pending' ? PENDING_H + 'px' : '0';
+        if (on) { total += s.total; h += own + (shown ? GAP : 0); shown++; }
       });
       /* "Enhanced by Google" once, under the last engine that shows results. */
       const lastOn = st.reduce((acc, s, i) => (s.state === 'results' && s.h > 0 ? i : acc), -1);
@@ -115,8 +119,8 @@
       if (e.source !== frames[d.leaf].contentWindow) return;
       const s = st[d.leaf];
       switch (d.type) {
-        case 'results': case 'items': s.state = 'results'; s.rel = d.rel !== false; s.urls = Array.isArray(d.urls) ? d.urls : []; s.total = d.total || 0; if (d.h) s.h = d.h; break;
-        case 'height': if (s.state === 'results' && d.h > 0) s.h = d.h; break;
+        case 'results': case 'items': s.state = 'results'; s.rel = d.rel !== false; s.urls = Array.isArray(d.urls) ? d.urls : []; s.total = d.total || 0; if (d.h) { s.h = d.h; s.hc = d.hc || d.h; } break;
+        case 'height': if (s.state === 'results' && d.h > 0) { s.h = d.h; s.hc = d.hc || d.h; } break;
         case 'empty': s.state = 'empty'; s.rel = d.rel === true; s.urls = []; s.total = 0; s.h = 0; break;
         case 'error': s.state = 'error'; s.reason = d.reason || ''; s.urls = []; s.total = 0; s.h = 0; break;
         case 'page': post('page'); return;
@@ -147,12 +151,24 @@
     return Math.ceil(Math.max(bottom ? bottom + 6 : 0, bottom ? wrapH : 0));
   }
 
+  /* Bottom edge of the last visible result card (no trailing space). */
+  function measureCards() {
+    let bottom = 0;
+    box.querySelectorAll('.gsc-webResult.gsc-result').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.width > 0) bottom = Math.max(bottom, r.bottom + window.scrollY);
+    });
+    return Math.round(bottom * 100) / 100;
+  }
+
   let lastH = -1;
+  let lastHC = -1;
   function reportHeight() {
     const h = measure();
-    if (h === lastH) return h;
-    lastH = h;
-    post('height', { h });
+    const hc = measureCards();
+    if (h === lastH && hc === lastHC) return h;
+    lastH = h; lastHC = hc;
+    post('height', { h, hc });
     return h;
   }
 
@@ -237,7 +253,7 @@
     const state = visible ? 'results' : (items.length && !kept) ? 'empty' : noRes ? 'empty' : '';
     if (leafIdx !== null && state === 'results') {
       const u = JSON.stringify(shownUrls(items));
-      if ((u !== lastUrls || rel !== lastRel) && last === 'results') { post('items', { total: kept, h: measure(), urls: JSON.parse(u), rel }); }
+      if ((u !== lastUrls || rel !== lastRel) && last === 'results') { post('items', { total: kept, h: measure(), hc: measureCards(), urls: JSON.parse(u), rel }); }
       lastUrls = u; lastRel = rel;
     }
     /* Google can re-run the search (for example after the visitor takes its spelling fix) and end up with an empty
@@ -249,7 +265,7 @@
     if (!state || state === last) return;
     last = state;
     if (state !== 'results') { post(state, { rel }); return; }
-    post('results', { total: kept, off: 0, h: measure(), urls: shownUrls(items), rel });
+    post('results', { total: kept, off: 0, h: measure(), hc: measureCards(), urls: shownUrls(items), rel });
   }
   /* Addresses of the results that are on screen (used by a host page to remove repeats). */
   const shownUrls = (items) => Array.from(items).filter((el) => !el.classList.contains('mx-hide')).map(hrefOf).filter(Boolean);
