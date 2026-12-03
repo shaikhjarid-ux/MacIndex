@@ -298,11 +298,12 @@
     function showHelp() {
       const d = $('#installModal');
       const hp = help();
-      $('#installBody').replaceChildren(
+      /* replaceChildren turns null into the text "null", so empty parts are left out. */
+      $('#installBody').replaceChildren(...[
         hp.intro ? h('p', { class: 'support-intro', text: hp.intro }) : null,
         hp.steps.length ? h('ol', { class: 'install-steps' }, ...hp.steps) : null,
         hp.note ? h('p', { class: 'install-note', text: hp.note }) : null
-      );
+      ].filter(Boolean));
       if (!d.open) d.showModal();
     }
     function refresh() {
@@ -546,7 +547,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261214'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261215'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
