@@ -1,5 +1,11 @@
 /* MacIndex design tokens, shared by the app (styles.css) and the Google results frame (gsc-override.css). */
 
+/* Geist Mono (OFL) for the animated placeholder. To self-host it: put GeistMono.woff2 in /fonts and add
+   , url("fonts/GeistMono.woff2") format("woff2") to the src below (no file = no request = no 404). Without it the
+   placeholder uses the system mono. */
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: local("Geist Mono"), local("GeistMono-Regular"); }
+
 :root {
   --bg: #0B0D10;
   --surface: #13161C;
@@ -22,6 +28,7 @@
   --serif: "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
   --font: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mono-ph: "Geist Mono", "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 

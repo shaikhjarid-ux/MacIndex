@@ -208,57 +208,51 @@
     if (!seg.classList.contains('placed')) requestAnimationFrame(() => seg.classList.add('placed'));
   }
 
-  /* Rotating typewriter placeholder. Runs only while the box is empty, unfocused, the page is visible and
+  /* Rotating typewriter placeholder (an overlay on top of the empty input). Runs only while the box is empty, unfocused, the page is visible and
      the visitor hasn't asked for reduced motion; focusing or typing stops it at once and restores the plain
      placeholder. It only ever changes the placeholder, never the value. */
-  const HINTS = {
-    software: [
-      'find an app that fixes my life...', 'please tell me there’s a Mac version...', 'an app that just works (hopefully)...',
-      'there has to be an app for that...', 'searching so you don’t have to...', 'what am I even looking for...',
-      'surely someone made this already...', 'entering my productivity era...', 'looking for something useful for once...',
-      'downloading things is my hobby...', 'this better be worth the storage...', 'another tab, another adventure...',
-      'I have absolutely no plan...', 'let’s make life slightly easier...', 'the search for something continues...'
-    ],
-    games: [
-      'one more game won’t hurt...', 'what can my Mac actually run?...', 'my free time has made a mistake...',
-      'just one more game, I promise...', 'I definitely have time for this...', 'find my next 2 AM regret...',
-      'avoiding responsibilities successfully...', 'surely this won’t consume 100 hours...', 'looking for a totally normal game...',
-      'my backlog needs more games...', 'installing first, thinking later...', 'I came here for one game...',
-      'free time? never heard of it...', 'today’s bad decision starts here...', 'I was only looking...'
-    ]
-  };
-  const TYPE_MS = 35, ERASE_MS = 20, HOLD_MS = 1400, GAP_MS = 350, RESUME_MS = 500;
+  const MESSAGES = ["BEEP-BOOP!! BZZZZT... WHIRRRR... KCHUNK!", "Hey, get ready to DIEEE", "What are we getting ourselves into today?", "Go on, we're curious.", "Stealing your RAM. HEHE", "WHaT??! THERes SomThiNg U WaNt?!?!", "Stop staring at me", "Dig a little deeper.", "You have bad breath", "Stealing your IP address", "Me... no speak no english a espanol alo ba ba", "Find something cool. Or don't.", "Your storage is crying already", "Hunting for hidden gems and hidden malware (jk)", "Donate to the poor (me)", "% $ @ ! ?", "Boink Boink Boink", "Malware detected!!!!!", "We both know you don't need this.", "You're still here? Search something", "We promise we're more useful than Google Images", "This website is malicious... my nose just grew an inch", "DONATE IM BROKE PLZ!"];
+  const TYPE_MS = 35, ERASE_MS = 20, GAP_MS = 350, RESUME_MS = 500;
+  const holdMs = (msg) => 1100 + 16 * msg.length;
   const typer = (() => {
     const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     let timer = 0;
     let running = false;
     let last = -1;
     const input = () => $('#q');
+    const field = () => $('#qField');
+    const text = () => $('#phText');
     const can = () => !reduce.matches && !document.hidden && input().value === '' && document.activeElement !== input();
     function plain() { input().placeholder = PLACEHOLDER[state.tab]; }
-    function stop() { running = false; clearTimeout(timer); input().classList.remove('is-typing'); plain(); }
+    function stop() { running = false; clearTimeout(timer); field().classList.remove('is-typing'); text().textContent = ''; plain(); }
     function later(fn, ms) { timer = setTimeout(() => { if (!running) return; if (!can()) { stop(); return; } fn(); }, ms); }
+    /* Show the first n characters; once the text is wider than the box, slide it left so the caret stays visible. */
+    function show(msg, n) {
+      const t = text();
+      t.textContent = msg.slice(0, n);
+      const over = t.offsetWidth - field().clientWidth + 14;
+      t.style.transform = over > 0 ? 'translateX(' + (-over) + 'px)' : '';
+    }
     function next() {
-      const list = HINTS[state.tab] || HINTS.software;
       let i;
-      do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === last);
+      do { i = Math.floor(Math.random() * MESSAGES.length); } while (MESSAGES.length > 1 && i === last);
       last = i;
-      const msg = list[i];
+      const msg = MESSAGES[i];
       let n = 0;
-      const type = () => { n++; input().placeholder = msg.slice(0, n); if (n < msg.length) later(type, TYPE_MS); else later(erase, HOLD_MS); };
-      const erase = () => { n--; input().placeholder = n > 0 ? msg.slice(0, n) : ' '; if (n > 0) later(erase, ERASE_MS); else later(next, GAP_MS); };
+      const type = () => { n++; show(msg, n); if (n < msg.length) later(type, TYPE_MS); else later(erase, holdMs(msg)); };
+      const erase = () => { n--; show(msg, Math.max(n, 0)); if (n > 0) later(erase, ERASE_MS); else later(next, GAP_MS); };
       later(type, TYPE_MS);
     }
     function start() {
       stop();
       if (!can()) return;
       running = true;
-      input().classList.add('is-typing');
+      field().classList.add('is-typing');
       later(next, 0);
     }
     return {
       start, stop,
-      /* After anything that may have changed the box or the tab. */
+      /* After anything that may have changed the box or the tab. Never focuses anything. */
       refresh() { start(); },
       init() {
         const el = input();
@@ -479,7 +473,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261208'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261209'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
@@ -765,7 +759,7 @@
     $('#clearBtn').addEventListener('click', clearSearch);
     $('#seg').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]');
-      if (b) { setTab(b.dataset.tab); input.focus(); }
+      if (b) setTab(b.dataset.tab); /* deliberately no input.focus(): switching category must not pop the mobile keyboard */
     });
     $('#btnSupport').addEventListener('click', openSupport);
     $('#btnDmca').addEventListener('click', () => { const d = $('#dmcaModal'); if (!d.open) d.showModal(); });

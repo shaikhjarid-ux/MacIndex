@@ -94,9 +94,10 @@ kbd {
   position: absolute; top: 14px; right: 56px;
   height: auto; padding: 6px 0; background: none; border: 0; border-radius: 0;
   border-bottom: 1px solid rgba(154, 160, 255, .5);
-  color: #C9CCD6; font-size: 13px; font-weight: 400;
+  border-bottom-color: rgba(154, 160, 255, .85);
+  color: #E4E6EE; font-size: 13px; font-weight: 500; letter-spacing: .01em;
 }
-.support-btn:hover { background: none; border-color: var(--ix-2); color: var(--text); }
+.support-btn:hover { background: none; border-color: var(--ix-2); color: #fff; }
 
 /* Software / Games: two text tabs and one underline that slides between them. */
 .seg { grid-area: seg; margin-top: 44px; position: relative; display: flex; gap: 30px; border-bottom: 1px solid var(--border); }
@@ -132,7 +133,23 @@ kbd {
 }
 .searchbar input::placeholder { color: #6E7482; }
 .searchbar input { text-overflow: ellipsis; }
-@media (max-width: 420px) { .searchbar input.is-typing::placeholder { font-size: 14px; } } /* the longest funny messages must fit a phone */
+/* Animated placeholder: an overlay on the empty input; long messages slide left under a soft fade instead of clipping. */
+.qfield { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.qfield input { width: 100%; }
+.ph { display: none; position: absolute; inset: 0; align-items: center; overflow: hidden; pointer-events: none; white-space: nowrap;
+  font: 400 18px/1 var(--mono-ph); letter-spacing: -.01em; color: #7E8594;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px); mask-image: linear-gradient(90deg, transparent 0, #000 18px); }
+.ph #phText { display: inline-block; flex: none; will-change: transform; }
+.ph-caret { flex: none; width: 1.5px; height: 20px; margin-left: 2px; background: var(--ix-2); animation: ph-blink 1s steps(1) infinite; }
+@keyframes ph-blink { 50% { opacity: 0; } }
+.qfield.is-typing .ph { display: flex; }
+.qfield.is-typing input::placeholder { color: transparent; }
+@media (max-width: 600px) { .ph { font-size: 15px; } }
+@media (max-width: 340px) { .ph { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .ph-caret { animation: none; } }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+body.has-results #fx { display: none; }
+.topbar, main, .footer { position: relative; z-index: 1; }
 .kbd-group { display: inline-flex; flex: none; }
 .searchbar:focus-within .kbd-group, .searchbar.has-text .kbd-group { display: none; }
 
@@ -367,15 +384,20 @@ select.field { appearance: none; padding-right: 28px; background-image: linear-g
 /* ---------- DMCA ---------- */
 .modal.modal-sm { width: min(440px, calc(100vw - 24px)); }
 .dmca-text { font-size: 14px; line-height: 1.65; color: var(--text-2); }
-.footer-link { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }
+.footer-link { background: none; border: 0; padding: 8px 0; font: inherit; color: inherit; cursor: pointer; }
 .footer-link:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .footer-link:focus-visible { outline: 2px solid var(--ix-2); outline-offset: 2px; }
 
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 56px; min-height: 44px; border-top: 1px solid var(--border); font: 500 11px/1.4 var(--mono); color: #6E7482; }
 .footer kbd { padding: 0; background: none; border: 0; color: var(--text-2); font-size: 11px; }
+@media (min-width: 601px) {
+  .footer { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .footer .footer-link { grid-column: 2; justify-self: center; letter-spacing: .04em; font-size: 12px; color: var(--text-2); }
+  .footer .footer-keys { grid-column: 3; justify-self: end; }
+}
 .footer-keys { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; justify-content: flex-end; }
 body.has-results .footer { display: none; }
 @media (max-width: 600px) { .footer { padding: 0 16px; } .footer-keys { display: none; } }
 .support-addr .btn { min-width: 72px; flex: none; }
 
-/* ---- Community topics (extra results under the Google ones) ---- */
+

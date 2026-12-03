@@ -17,10 +17,11 @@
   <meta name="twitter:card" content="summary">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='9' fill='%23151922' stroke='%235B63F5' stroke-width='1.5'/%3E%3Ccircle cx='18' cy='18' r='8.5' fill='none' stroke='%239AA0FF' stroke-width='3'/%3E%3Crect x='12.5' y='13.5' width='11' height='9' rx='1.8' fill='%235B63F5'/%3E%3Crect x='12.5' y='13.5' width='11' height='3' rx='1.5' fill='%23C9CDFF'/%3E%3Cpath d='M24.5 24.5L31.5 31.5' stroke='%239AA0FF' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="tokens.css?v=20261208">
-  <link rel="stylesheet" href="styles.css?v=20261208">
+  <link rel="stylesheet" href="tokens.css?v=20261209">
+  <link rel="stylesheet" href="styles.css?v=20261209">
 </head>
 <body class="is-hero">
+  <canvas id="fx" aria-hidden="true"></canvas>
   <a class="skip-link" href="#results">Skip to results</a>
 
   <header id="topbar" class="topbar">
@@ -47,9 +48,12 @@
 
       <form id="searchForm" class="searchbar" role="search" autocomplete="off">
         <span class="prompt" aria-hidden="true">/</span>
+        <div class="qfield" id="qField">
+        <span class="ph" aria-hidden="true"><span id="phText"></span><i class="ph-caret"></i></span>
         <input id="q" name="q" type="text" enterkeyhint="search"
                placeholder="Search Mac software…" aria-label="Search" aria-keyshortcuts="/ Control+K Meta+K"
                autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
         <button type="button" id="clearBtn" class="icon-btn" aria-label="Clear search" hidden>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
@@ -128,7 +132,8 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js?v=20261208"></script>
-  <script src="app.js?v=20261208" defer></script>
+  <script src="lib.js?v=20261209"></script>
+  <script src="fx.js?v=20261209" defer></script>
+  <script src="app.js?v=20261209" defer></script>
 </body>
 </html>
