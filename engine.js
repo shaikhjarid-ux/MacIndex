@@ -39,7 +39,7 @@
   /* ---------- host mode: several engines, one frame ---------- */
   if (cxs.length > 1 && leafIdx === null) {
     const PENDING_H = 900;  // while loading, each engine gets a tall window: a 0px-high frame can leave Google's results unpainted
-    const GAP = 8;          // px between engines' results
+    const GAP = -4;         // px between engines' results: each frame already ends with 10px of its own space, so -4 gives the same 6px as between any two cards
     const GRACE_MS = 2500;  // after the first results appear, wait this long for the others before revealing
     const bad = !q || !cxs.every((c) => L.validCx(c));
     if (bad) { post('error', { reason: 'bad-params' }); return; }
@@ -226,12 +226,15 @@
   let queued = false;
   function inspect() {
     queued = false;
-    const items = box.querySelectorAll('.gsc-webResult.gsc-result:not(.gsc-promotion)');
+    /* Google's own "No Results" notice can sit inside a normal result wrapper; it is not a result. */
+    const all = box.querySelectorAll('.gsc-webResult.gsc-result:not(.gsc-promotion)');
+    const items = Array.from(all).filter((el) => !el.classList.contains('gs-no-results-result') && !el.querySelector('.gs-no-results-result') && el.querySelector('a.gs-title[href], a.gs-title[data-ctorig]'));
+    const noRes = !items.length && (all.length > 0 || !!box.querySelector('.gs-no-results-result'));
     addSources(items);
     const kept = screenResults(items);
     reportHeight();
     const visible = Array.from(items).some((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0);
-    const state = visible ? 'results' : (items.length && !kept) ? 'empty' : (!items.length && box.querySelector('.gs-no-results-result')) ? 'empty' : '';
+    const state = visible ? 'results' : (items.length && !kept) ? 'empty' : noRes ? 'empty' : '';
     if (leafIdx !== null && state === 'results') {
       const u = JSON.stringify(shownUrls(items));
       if ((u !== lastUrls || rel !== lastRel) && last === 'results') { post('items', { total: kept, h: measure(), urls: JSON.parse(u), rel }); }

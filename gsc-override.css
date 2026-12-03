@@ -316,3 +316,9 @@ html.mx-nobrand .gcsc-more-maybe-branding-root, html.mx-nobrand .gcsc-branding {
 /* Google's own "About N results (x seconds)" line is an estimate over the whole web and never matches what is
    shown after screening. MacIndex's status line shows the real count. */
 .gsc-above-wrapper-area, .gsc-above-wrapper-area-container, .gsc-result-info-container, .gsc-result-info { display: none !important; }
+
+/* Every result card is the same size and the same distance apart: fixed height, title cut at two lines. */
+.gsc-webResult.gsc-result { box-sizing: border-box; height: 82px; display: flex !important; flex-direction: column; justify-content: center; overflow: hidden; }
+.gsc-webResult.gsc-result > .gs-webResult, .gsc-webResult.gsc-result > .gs-result { min-width: 0; }
+.gsc-webResult.gsc-result div.gs-title { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gsc-webResult.gsc-result.mx-hide { display: none !important; }
