@@ -49,7 +49,7 @@
       const f = document.createElement('iframe');
       f.className = 'leaf';
       f.title = 'Google web results ' + (i + 1);
-      f.style.cssText = 'display:block;width:100%;height:' + PENDING_H + 'px;border:0;margin:0;overflow:hidden;transform:translateZ(0)'; // not display:none, or the engine inside would never lay out
+      f.style.cssText = 'display:block;width:100%;height:' + PENDING_H + 'px;border:0;margin:0;overflow:hidden;transform:translateZ(0);background:#0B0D10;color-scheme:dark'; // not display:none, or the engine inside would never lay out
       f.setAttribute('scrolling', 'no');
       f.src = 'engine.html?v=' + encodeURIComponent(params.get('v') || '') + '&leaf=' + i + '&cx=' + encodeURIComponent(c) + '&q=' + encodeURIComponent(q) +
         '&rid=' + encodeURIComponent(rid) + '&domains=' + encodeURIComponent(params.get('domains') || '');
@@ -237,6 +237,26 @@
     return set.size;
   }
 
+  /* An ad slot with no readable text and no link has nothing to show: hide it instead of leaving a blank bar. */
+  function tidyAds() {
+    box.querySelectorAll('.gsc-adBlock').forEach((el) => {
+      const has = (el.textContent || '').replace(/\s+/g, '').length > 0 && !!el.querySelector('a[href]');
+      el.classList.toggle('mx-empty', !has);
+    });
+  }
+
+  /* Safety net: any element Google (or a Chrome quirk) paints light/white inside the results is made transparent,
+     so no stray white bar can show on the dark page. Result cards (dark) are untouched. */
+  function darken() {
+    box.querySelectorAll('*').forEach((el) => {
+      if (el.classList.contains('mx-card') || el.tagName === 'IMG' || el.tagName === 'SVG' || el.closest('.gcsc-branding')) return;
+      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(getComputedStyle(el).backgroundColor || '');
+      if (!m) return;
+      const a = m[4] === undefined ? 1 : parseFloat(m[4]);
+      if (a > 0.3 && (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 > 170) el.style.setProperty('background', 'transparent', 'important');
+    });
+  }
+
   let last = '';
   let emptyTimer = 0;
   let queued = false;
@@ -248,6 +268,8 @@
     const cardSet = new Set(items);
     all.forEach((el) => el.classList.toggle('mx-card', cardSet.has(el)));
     const noRes = !items.length && (all.length > 0 || !!box.querySelector('.gs-no-results-result'));
+    tidyAds();
+    darken();
     addSources(items);
     const kept = screenResults(items);
     reportHeight();

@@ -11,7 +11,9 @@
 html, body.engine {
   margin: 0;
   padding: 0;
-  background: transparent !important;
+  /* Solid, not transparent: Chrome paints a transparent frame white/grey in places (between and under the results). */
+  background: var(--bg) !important;
+  color-scheme: dark;
   color: var(--text);
   font-family: var(--font);
 }
@@ -325,3 +327,7 @@ html.mx-nobrand .gcsc-more-maybe-branding-root, html.mx-nobrand .gcsc-branding {
 .gsc-webResult.gsc-result.mx-card div.gs-title { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .gsc-webResult.gsc-result.mx-hide { display: none !important; }
 .gs-spelling, .gs-spelling-original { overflow: visible !important; height: auto !important; }
+
+/* Empty ad slots and any frame Google puts inside the results (an ad that never loaded is a white box in Chrome). */
+#results iframe:not(.leaf), .gsc-adBlock iframe, ins.adsbygoogle, [id^="google_ads"] { display: none !important; }
+.gsc-adBlock.mx-empty { display: none !important; }

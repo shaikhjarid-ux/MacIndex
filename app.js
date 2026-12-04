@@ -281,11 +281,26 @@
     const mac = /Macintosh/.test(ua) && !iOS;
     const standalone = () => (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches)) || window.navigator.standalone === true;
     let deferred = null;
+    /* Chrome and Edge stop offering the install prompt once the app is installed, so remember it (per browser). */
+    const FLAG = 'macindex.installed';
+    const installedBefore = () => { try { return localStorage.getItem(FLAG) === '1'; } catch (_) { return false; } };
+    const remember = (on) => { try { if (on) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch (_) { /* storage blocked */ } };
     const btn = () => $('#btnInstall');
     /* Firefox on a computer cannot install sites as apps, so no button there. */
     const supported = () => !(firefox && !android && !iOS);
 
+    function openHelp() {
+      const li = (...k) => h('li', {}, ...k);
+      const b = (t) => h('strong', { text: t });
+      let where;
+      if (iOS) where = li('Find ', b('MacIndex'), ' on your Home Screen.');
+      else if (android) where = li('Find ', b('MacIndex'), ' on your home screen or in your app drawer.');
+      else if (mac) where = li('Open ', b('MacIndex'), ' from your Dock, Launchpad or the Applications folder (Chrome and Edge keep it in a folder named after the browser).');
+      else where = li('Open ', b('MacIndex'), ' from the Start menu or your desktop.');
+      return { intro: 'MacIndex is already installed on this device.', steps: [where], note: 'Removed it? Reload this page and the install option comes back.' };
+    }
     function help() {
+      if (installedBefore() && !deferred) return openHelp();
       const li = (...k) => h('li', {}, ...k);
       const b = (t) => h('strong', { text: t });
       if (iOS) return { intro: 'Add MacIndex to your Home Screen:', steps: [li('Tap the ', b('Share'), ' button (the square with an arrow) in your browser.'), li('Choose ', b('Add to Home Screen'), ', then tap ', b('Add'), '.')], note: firefox ? 'If you do not see it, open MacIndex in Safari and try again.' : '' };
@@ -310,11 +325,12 @@
       const el = btn();
       if (!el) return;
       el.hidden = standalone() || !supported();
+      el.textContent = installedBefore() && !deferred ? 'MacIndex installed' : 'Install MacIndex';
     }
     async function click() {
       if (deferred) {
         const ev = deferred; deferred = null;
-        try { ev.prompt(); await ev.userChoice; } catch (_) { /* dismissed or unsupported: nothing to do */ }
+        try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === 'accepted') remember(true); } catch (_) { /* dismissed or unsupported: nothing to do */ }
         refresh();
         return;
       }
@@ -323,8 +339,8 @@
     function init() {
       const el = btn();
       if (el) el.addEventListener('click', click);
-      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
-      window.addEventListener('appinstalled', () => { deferred = null; if (el) el.hidden = true; });
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; remember(false); refresh(); });
+      window.addEventListener('appinstalled', () => { deferred = null; remember(true); if (el) el.hidden = true; });
       if (window.matchMedia) { const m = window.matchMedia('(display-mode: standalone)'); if (m.addEventListener) m.addEventListener('change', refresh); }
       refresh();
       /* Static files only; searches are never cached (see sw.js). */
@@ -547,7 +563,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261215'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261216'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
