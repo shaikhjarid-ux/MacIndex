@@ -9,6 +9,7 @@
   <meta name="color-scheme" content="dark">
   <!-- Installable web app (PWA): manifest, iOS/Safari home-screen metadata and icons. -->
   <link rel="manifest" href="manifest.json">
+  <link rel="search" type="application/opensearchdescription+xml" title="MacIndex" href="opensearch.xml">
   <meta name="application-name" content="MacIndex">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <!-- GitHub Pages ignores the _headers file, so the page policy is also set here. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://formspree.io; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="MacIndex — Mac software &amp; games search">
@@ -36,8 +37,8 @@
   <meta name="twitter:image:alt" content="MacIndex: search Mac software and games across hand-picked sites.">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='9' fill='%23151922' stroke='%235B63F5' stroke-width='1.5'/%3E%3Ccircle cx='18' cy='18' r='8.5' fill='none' stroke='%239AA0FF' stroke-width='3'/%3E%3Crect x='12.5' y='13.5' width='11' height='9' rx='1.8' fill='%235B63F5'/%3E%3Crect x='12.5' y='13.5' width='11' height='3' rx='1.5' fill='%23C9CDFF'/%3E%3Cpath d='M24.5 24.5L31.5 31.5' stroke='%239AA0FF' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="tokens.css?v=20261218">
-  <link rel="stylesheet" href="styles.css?v=20261218">
+  <link rel="stylesheet" href="tokens.css?v=20261220">
+  <link rel="stylesheet" href="styles.css?v=20261220">
 </head>
 <body class="is-hero">
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -109,7 +110,7 @@
     </section>
   </main>
 
-  <footer class="footer"><button type="button" id="btnDmca" class="footer-link" aria-haspopup="dialog">DMCA</button><button type="button" id="btnInstall" class="footer-link footer-install" aria-haspopup="dialog" hidden>Install MacIndex</button><span class="footer-keys" aria-hidden="true"><kbd>/</kbd> search <kbd class="kbd-mod">⌘K</kbd> focus <kbd>Esc</kbd> clear</span></footer>
+  <footer class="footer"><span class="footer-mid"><button type="button" id="btnFeedback" class="footer-link" aria-haspopup="dialog">Suggest</button><button type="button" id="btnDmca" class="footer-link" aria-haspopup="dialog">DMCA</button></span><button type="button" id="btnInstall" class="footer-link footer-install" aria-haspopup="dialog" hidden>Install MacIndex</button><span class="footer-keys" aria-hidden="true"><kbd>/</kbd> search <kbd class="kbd-mod">⌘K</kbd> focus <kbd>Esc</kbd> clear</span></footer>
 
   <dialog id="supportModal" class="modal" aria-labelledby="supportTitle">
     <div class="modal-inner">
@@ -132,6 +133,35 @@
         </button>
       </div>
       <div class="modal-body" id="installBody"></div>
+    </div>
+  </dialog>
+
+  <dialog id="fbModal" class="modal modal-sm" aria-labelledby="fbTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="fbTitle">Suggest or request</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="fbForm" class="fb" action="https://formspree.io/f/mzegpqyj" method="post" novalidate>
+          <label class="fb-l" for="fbType">What is this about?</label>
+          <select id="fbType" name="type" class="fb-in">
+            <option>Request a Mac app or game</option>
+            <option>Suggest a feature</option>
+            <option>Report a bad result</option>
+            <option>Something else</option>
+          </select>
+          <label class="fb-l" for="fbMsg">Your message</label>
+          <textarea id="fbMsg" name="message" class="fb-in fb-ta" rows="5" maxlength="2000" required placeholder="Tell us what you would like to see…"></textarea>
+          <label class="fb-l" for="fbMail">Email <span class="fb-opt">(optional, only if you want a reply)</span></label>
+          <input id="fbMail" name="email" type="email" class="fb-in" maxlength="200" autocomplete="email" inputmode="email">
+          <input type="text" name="_gotcha" class="fb-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button type="submit" id="fbSend" class="fb-send">Send</button>
+          <p id="fbMsgOut" class="fb-out" role="status" aria-live="polite"></p>
+        </form>
+      </div>
     </div>
   </dialog>
 
@@ -171,8 +201,8 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js?v=20261218"></script>
-  <script src="fx.js?v=20261218" defer></script>
-  <script src="app.js?v=20261218" defer></script>
+  <script src="lib.js?v=20261220"></script>
+  <script src="fx.js?v=20261220" defer></script>
+  <script src="app.js?v=20261220" defer></script>
 </body>
 </html>

@@ -600,7 +600,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261218'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261220'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
@@ -889,6 +889,28 @@
       if (b) setTab(b.dataset.tab); /* deliberately no input.focus(): switching category must not pop the mobile keyboard */
     });
     $('#btnSupport').addEventListener('click', openSupport);
+    /* Suggest / request form (Formspree). The address lives in the form's action attribute. */
+    (function feedback() {
+      const dlg = $('#fbModal'), form = $('#fbForm'), out = $('#fbMsgOut'), send = $('#fbSend');
+      const say = (t, cls) => { out.textContent = t; out.className = 'fb-out' + (cls ? ' ' + cls : ''); };
+      $('#btnFeedback').addEventListener('click', () => { say(''); if (!dlg.open) dlg.showModal(); });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = form.message.value.trim();
+        if (!msg) { say('Please write a short message first.', 'is-bad'); form.message.focus(); return; }
+        if (form.email.value && !form.email.checkValidity()) { say('That email looks wrong. Fix it or leave it empty.', 'is-bad'); form.email.focus(); return; }
+        if (form._gotcha.value) { say('Thank you! Your message was sent. ♡', 'is-ok'); return; }
+        const url = form.getAttribute('action') || '';
+        if (!/^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+$/.test(url) || /FORM_ID/.test(url)) { say('Sending is not set up yet. Please try again later.', 'is-bad'); return; }
+        send.disabled = true; say('Sending…');
+        try {
+          const r = await fetch(url, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ type: form.type.value, message: msg, email: form.email.value.trim(), page: location.href.slice(0, 300) }) });
+          if (!r.ok) throw new Error(String(r.status));
+          form.reset(); say('Thank you! Your message was sent. ♡', 'is-ok');
+        } catch (_) { say('Could not send right now. Please try again in a moment.', 'is-bad'); }
+        send.disabled = false;
+      });
+    })();
     $('#btnDmca').addEventListener('click', () => { const d = $('#dmcaModal'); if (!d.open) d.showModal(); });
     /* "Search both categories" switch + its (i) hint */
     const tip = $('#allTip'), info = $('#allInfo');
