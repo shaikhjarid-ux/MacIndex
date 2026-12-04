@@ -199,7 +199,7 @@
 
   /* Keep results exact and ordered. Google already puts the best match first; this only removes results
      that are not about the search, and never reorders. Tiers: (1) the title/URL has EVERY search word;
-     (2) failing that, at least half of them; (3) failing that, everything is shown (never an empty page).
+     (2) failing that, at least half of them; (3) failing that, nothing is shown, so the page says nothing was found instead of listing loose matches.
      No site is ever excluded. Words: letters/digits, 2+ characters (or a number such as "3"). */
   const tokenize = (str) => (String(str).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
   const words = Array.from(new Set(tokenize(q).filter((w) => w.length >= 2 || /^\d$/.test(w))));
@@ -223,7 +223,7 @@
       const all = list.filter((el) => score.get(el) === words.length);
       const half = list.filter((el) => score.get(el) >= Math.ceil(words.length / 2));
       rel = all.length > 0 || half.length > 0;
-      keep = all.length ? all : (half.length ? half : (strictMode ? [] : list));
+      keep = all.length ? all : half;
     }
     /* The same page twice (trailing slash, www, ...) counts once, here and across engines. */
     const seen = new Set();
