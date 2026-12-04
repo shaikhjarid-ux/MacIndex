@@ -92,3 +92,11 @@ MacIndex is an installable web app, still a plain static site (no backend, no in
 - Safari on Mac: File → Add to Dock. iPhone/iPad: Share → Add to Home Screen. Chrome / Edge (Mac, Windows, Android): the footer's "Install MacIndex" link uses the browser's own install prompt, or shows where to click if the browser doesn't offer one. Firefox on computers can't install sites, so no link is shown there.
 - `sw.js` only keeps MacIndex's own static files. It never caches `engine.html` or anything from Google, so search results are always live. Offline you get the page, not results.
 - Bump the version in four places together: `?v=` in `index.html` and `engine.html`, `APP_VERSION` in `app.js`, and `VERSION` in `sw.js`. `python3 tests/e2e_pwa.py` checks they agree.
+
+## Search both categories
+
+A switch under the search box ("Search both categories", with an (i) hint) searches Software and Games together: Software's engine plus Games' engines, results merged and de-duplicated. Choosing a tab turns it off. The choice is kept on the device (`macindex.all`), and a search address carries `all=1`, so a shared link opens the same way. Tests: `python3 tests/e2e_all.py`.
+
+## Link previews
+
+`og-image.png` (1200x630) plus Open Graph / Twitter tags in `index.html`. Previews need absolute addresses, so they point at the GitHub Pages copy; change those two URLs if the site moves.

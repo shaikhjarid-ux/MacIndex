@@ -17,17 +17,22 @@
   const L = window.MacIndexLib;
   const { TABS, TAB_LABEL, lc, clone, slug } = L;
   const STORE_KEY = 'macindex.overrides.v1';
-  const PLACEHOLDER = { software: 'Search Mac software…', games: 'Search Mac games…' };
+  const PLACEHOLDER = { software: 'Search Mac software…', games: 'Search Mac games…', all: 'Search Mac software and games…' };
   const ENGINE_TIMEOUT_MS = 15000;
 
   const state = {
     base: null,      // config.json as shipped
     cfg: null,       // base + this browser's saved edits
     tab: 'software',
+    all: false,      // search Software and Games together
     q: '',           // the submitted search
     filter: '',      // slug of the active quick refinement, '' for none
     draft: null      // working copy while the Source Manager is open
   };
+
+  const ALL_KEY = 'macindex.all';
+  const storedAll = () => { try { return localStorage.getItem(ALL_KEY) === '1'; } catch (_) { return false; } };
+  const saveAll = (on) => { try { if (on) localStorage.setItem(ALL_KEY, '1'); else localStorage.removeItem(ALL_KEY); } catch (_) { /* storage blocked: the switch still works for this visit */ } };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const other = (tab) => (tab === 'software' ? 'games' : 'software');
@@ -131,14 +136,17 @@
     const tab = lc(p.get('tab'));
     state.tab = TABS.includes(tab) ? tab : 'software';
     state.q = (p.get('q') || '').trim().slice(0, 300);
+    /* A search address says for itself whether it was "both categories"; with no search, the saved choice applies. */
+    state.all = state.q ? p.get('all') === '1' : storedAll();
     const f = lc(p.get('f'));
-    state.filter = state.cfg.filters[state.tab].some((x) => slug(x.label) === f) ? f : '';
+    state.filter = filtersFor().some((x) => slug(x.label) === f) ? f : '';
   }
 
   function writeUrl(mode) {
     const p = new URLSearchParams();
     if (state.tab !== 'software') p.set('tab', state.tab);
     if (state.q) p.set('q', state.q);
+    if (state.q && state.all) p.set('all', '1');
     if (state.q && state.filter) p.set('f', state.filter);
     const qs = p.toString();
     const next = location.pathname + (qs ? '?' + qs : '');
@@ -146,8 +154,26 @@
     history[mode === 'replace' ? 'replaceState' : 'pushState'](null, '', next);
   }
 
+  /* The quick refinements that apply right now: this tab's, or both tabs' when searching both categories. */
+  function filtersFor() {
+    if (!state.all) return state.cfg.filters[state.tab];
+    const seen = new Set();
+    return [...state.cfg.filters.software, ...state.cfg.filters.games].filter((f) => !seen.has(slug(f.label)) && seen.add(slug(f.label)));
+  }
+
+  const modeLabel = () => (state.all ? 'All' : TAB_LABEL[state.tab]);
+  const phText = () => PLACEHOLDER[state.all ? 'all' : state.tab];
+
+  /* Which Google engines and site list to ask. Both categories: Software's engine first, then Games' engines. */
+  function engineCfg() {
+    if (!state.all) return { cx: L.cxList(state.cfg.cse[state.tab]), domains: state.cfg.cse[state.tab].domains };
+    const cx = [...new Set([...L.cxList(state.cfg.cse.software), ...L.cxList(state.cfg.cse.games)])];
+    const domains = [...new Set([...state.cfg.cse.software.domains, ...state.cfg.cse.games.domains])];
+    return { cx, domains };
+  }
+
   function activeFilter() {
-    return state.cfg.filters[state.tab].find((f) => slug(f.label) === state.filter) || null;
+    return filtersFor().find((f) => slug(f.label) === state.filter) || null;
   }
 
   function fullQuery() {
@@ -158,6 +184,7 @@
   /* One place that changes search state, so URL, input and results can't drift apart. */
   function go(next, mode = 'push') {
     Object.assign(state, next);
+    if ('all' in next) saveAll(state.all);
     if (!activeFilter()) state.filter = '';
     if ('q' in next) $('#q').value = state.q;
     writeUrl(mode);
@@ -175,8 +202,8 @@
   }
 
   function setTab(tab) {
-    if (!TABS.includes(tab) || tab === state.tab) return;
-    const next = { tab, filter: '' };
+    if (!TABS.includes(tab) || (tab === state.tab && !state.all)) return;
+    const next = { tab, filter: '', all: false }; /* picking a category turns "both" off */
     if (state.q) {
       const typed = $('#q').value.trim();
       if (!L.parseCommand(typed)) next.q = typed.slice(0, 300);
@@ -223,7 +250,7 @@
     const field = () => $('#qField');
     const text = () => $('#phText');
     const can = () => !reduce.matches && !document.hidden && input().value === '' && document.activeElement !== input();
-    function plain() { input().placeholder = PLACEHOLDER[state.tab]; }
+    function plain() { input().placeholder = phText(); }
     function stop() { running = false; clearTimeout(timer); field().classList.remove('is-typing'); text().textContent = ''; plain(); }
     function later(fn, ms) { timer = setTimeout(() => { if (!running) return; if (!can()) { stop(); return; } fn(); }, ms); }
     /* Show the first n characters; once the text is wider than the box, slide it left so the caret stays visible. */
@@ -358,9 +385,11 @@
     document.body.classList.toggle('has-results', !!state.q);
 
     const seg = $('#seg');
-    seg.dataset.active = state.tab;
-    seg.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab)));
-    input.placeholder = PLACEHOLDER[state.tab];
+    seg.dataset.active = state.all ? 'all' : state.tab;
+    seg.classList.toggle('is-all', state.all);
+    seg.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(!state.all && b.dataset.tab === state.tab)));
+    $('#allToggle').setAttribute('aria-checked', String(state.all));
+    input.placeholder = phText();
     typer.refresh();
     syncInputUi();
     placeThumb();
@@ -371,7 +400,7 @@
     renderResults();
 
     document.title = state.q
-      ? state.q + ' — ' + TAB_LABEL[state.tab] + ' · MacIndex'
+      ? state.q + ' — ' + modeLabel() + ' · MacIndex'
       : 'MacIndex — Mac software & games search';
   }
 
@@ -383,7 +412,7 @@
 
   /* Quick refinements add words to the Google query. They are not database filters. */
   function renderChips() {
-    const list = state.cfg.filters[state.tab];
+    const list = filtersFor();
     const box = $('#chips');
     box.hidden = !list.length;
     box.replaceChildren(
@@ -399,7 +428,14 @@
   }
 
   function renderSuggest() {
-    const list = state.q ? [] : state.cfg.suggestions[state.tab];
+    let list = [];
+    if (!state.q) {
+      if (!state.all) list = state.cfg.suggestions[state.tab];
+      else { /* a few from each category, alternating */
+        const s = state.cfg.suggestions.software, g = state.cfg.suggestions.games;
+        for (let i = 0; i < Math.max(s.length, g.length) && list.length < 6; i++) { if (s[i]) list.push(s[i]); if (g[i] && list.length < 6) list.push(g[i]); }
+      }
+    }
     const box = $('#suggest');
     box.hidden = !list.length;
     box.replaceChildren(...list.map((s) => h('button', { type: 'button', onclick: () => submitQuery(s) }, s)));
@@ -412,12 +448,13 @@
 
     const f = activeFilter();
     $('#resultsTitle').textContent = 'Results for “' + state.q + '”';
-    $('#resultsMeta').textContent = TAB_LABEL[state.tab] + ' · web results from Google' +
+    $('#resultsMeta').textContent = modeLabel() + ' · web results from Google' +
       (f ? ' · “' + f.term + '” added to your search' : '');
 
-    const cx = L.cxList(state.cfg.cse[state.tab]).join(','); // main engine first, then any extra engines
-    const domains = state.cfg.cse[state.tab].domains;
-    const key = [state.tab, cx, fullQuery(), domains.join(',')].join('|');
+    const ec = engineCfg();
+    const cx = ec.cx.join(','); // main engine first, then any extra engines
+    const domains = ec.domains;
+    const key = [state.all ? 'all' : state.tab, cx, fullQuery(), domains.join(',')].join('|');
     if (key === frameKey) return;
     startFrame(key, cx, domains);
   }
@@ -487,14 +524,14 @@
         clearTimeout(frameTimer);
         if (!(d.total > 0)) { setPending(true); showStatus('empty'); break; }
         hideStatus();
-        setLine('ok', 'done', TAB_LABEL[state.tab].toLowerCase(), h('span', {}, (d.total || 0) + (d.total === 1 ? ' result' : ' results'), h('span', { class: 'status-long', text: ' on this page' })));
+        setLine('ok', 'done', modeLabel().toLowerCase(), h('span', {}, (d.total || 0) + (d.total === 1 ? ' result' : ' results'), h('span', { class: 'status-long', text: ' on this page' })));
         /* Set the real height first, then reveal. engine.js only sends 'results' once they have a size. */
         if (validHeight(d.h)) applyHeight(d.h);
         setPending(false);
         if (d.off > 0 && warnedOffList !== frameKey) {
           warnedOffList = frameKey;
           console.warn('MacIndex: ' + d.off + ' of ' + d.total + ' results came from sites outside the configured list. ' +
-            'The ' + TAB_LABEL[state.tab] + ' Google engine may be set to search the entire web. See README.');
+            'The ' + modeLabel() + ' Google engine may be set to search the entire web. See README.');
         }
         break;
       case 'empty':
@@ -526,13 +563,13 @@
     const o = other(state.tab);
 
     if (kind === 'loading') {
-      setLine('busy', 'searching', TAB_LABEL[state.tab].toLowerCase());
+      setLine('busy', 'searching', modeLabel().toLowerCase());
       s.classList.add('is-loading');
       s.replaceChildren(h('span', { class: 'sr-only', text: 'Loading results…' }), h('div', { class: 'skel' }), h('div', { class: 'skel' }), h('div', { class: 'skel' }));
     } else if (kind === 'empty') {
-      setLine('warn', 'no results', TAB_LABEL[state.tab].toLowerCase());
+      setLine('warn', 'no results', modeLabel().toLowerCase());
       const f = activeFilter();
-      const what = state.tab === 'games' ? 'game' : 'software';
+      const what = state.all ? 'software or game' : state.tab === 'games' ? 'game' : 'software';
       s.classList.add('is-empty');
       s.replaceChildren(
         h('strong', { text: 'Oh no... nothing found! (╥﹏╥)' }),
@@ -542,7 +579,7 @@
         h('p', { class: 'empty-face', 'aria-hidden': 'true', text: '(｡•́︿•̀｡)' }),
         h('div', { class: 'row' },
           f ? h('button', { type: 'button', class: 'btn btn-small', onclick: () => go({ filter: '' }) }, 'Turn off “' + f.label + '”') : null,
-          h('button', { type: 'button', class: 'btn btn-small', onclick: () => setTab(o) }, 'Try in ' + TAB_LABEL[o]))
+          state.all ? null : h('button', { type: 'button', class: 'btn btn-small', onclick: () => setTab(o) }, 'Try in ' + TAB_LABEL[o]))
       );
     } else if (kind === 'error') {
       setLine('err', 'couldn’t load results');
@@ -553,9 +590,9 @@
           h('button', { type: 'button', class: 'btn btn-small btn-primary', onclick: () => { frameKey = ''; renderResults(); } }, 'Try again'))
       );
     } else {
-      setLine('warn', 'not set up for ' + TAB_LABEL[state.tab].toLowerCase());
+      setLine('warn', 'not set up for ' + modeLabel().toLowerCase());
       s.replaceChildren(
-        h('strong', { text: 'Web results aren’t set up for ' + TAB_LABEL[state.tab] + ' yet' }),
+        h('strong', { text: 'Web results aren’t set up for ' + modeLabel() + ' yet' }),
         'This site has no Google search engine ID for this mode.'
       );
     }
@@ -563,7 +600,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261216'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261217'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
@@ -853,6 +890,17 @@
     });
     $('#btnSupport').addEventListener('click', openSupport);
     $('#btnDmca').addEventListener('click', () => { const d = $('#dmcaModal'); if (!d.open) d.showModal(); });
+    /* "Search both categories" switch + its (i) hint */
+    const tip = $('#allTip'), info = $('#allInfo');
+    let pinned = false; /* tapped open: stays until tapped again, Esc, or a tap elsewhere. Hovering only previews it. */
+    const showTip = (on) => { tip.hidden = !on; info.setAttribute('aria-expanded', String(on)); if (!on) pinned = false; };
+    $('#allToggle').addEventListener('click', () => go({ all: !state.all }, 'replace'));
+    info.addEventListener('click', (e) => { e.stopPropagation(); pinned = !pinned; showTip(pinned); pinned = !tip.hidden && pinned; });
+    info.addEventListener('mouseenter', () => { if (tip.hidden) showTip(true); });
+    info.addEventListener('mouseleave', () => { if (!pinned) showTip(false); });
+    info.addEventListener('blur', () => showTip(false));
+    document.addEventListener('click', (e) => { if (!tip.hidden && !e.target.closest('#allRow')) showTip(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) showTip(false); });
     typer.init();
     pwa.init();
 
