@@ -333,4 +333,5 @@ html.mx-nobrand .gcsc-more-maybe-branding-root, html.mx-nobrand .gcsc-branding {
 .gsc-adBlock.mx-empty { display: none !important; }
 
 /* the small site icon before "Source: site" */
-.mx-src .mx-fav { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 3px; }
+.mx-src .mx-fav { width: 0; height: 14px; margin: 0; opacity: 0; vertical-align: -2px; border-radius: 3px; }
+.mx-src .mx-fav.is-on { width: 14px; margin-right: 6px; opacity: 1; }

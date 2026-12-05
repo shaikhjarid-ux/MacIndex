@@ -189,11 +189,11 @@
       line.className = 'mx-src';
       const a = document.createElement('a');
       a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = host;
-      /* The site's own small icon, shown only if it loads. */
+      /* The site's own small icon, shown only if it loads. (Not display:none and not lazy: browsers never fetch those.) */
       const ico = document.createElement('img');
-      ico.className = 'mx-fav'; ico.alt = ''; ico.width = 14; ico.height = 14; ico.hidden = true;
-      ico.loading = 'lazy'; ico.referrerPolicy = 'no-referrer';
-      ico.addEventListener('load', () => { ico.hidden = false; });
+      ico.className = 'mx-fav'; ico.alt = ''; ico.width = 14; ico.height = 14;
+      ico.referrerPolicy = 'no-referrer';
+      ico.addEventListener('load', () => { ico.classList.add('is-on'); });
       ico.addEventListener('error', () => ico.remove());
       ico.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host);
       line.append(ico, 'Source: ', a);

@@ -191,18 +191,10 @@
     render();
   }
 
-  /* ---- Recent searches and short names (all kept on this device only) ---- */
-  const RECENT_KEY = 'macindex.recent';
+  /* ---- Short names ("ps" = Photoshop) ---- */
   let aliasList = [];
   let aliasMap = new Map();
-  function loadRecent() {
-    try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x).slice(0, 8) : []; } catch (_) { return []; }
-  }
-  function saveRecent(list) { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8))); } catch (_) { /* private mode: no history, no problem */ } }
-  function addRecent(t) {
-    if (!t || L.parseCommand(t)) return;
-    saveRecent([t].concat(loadRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())));
-  }
+  try { localStorage.removeItem('macindex.recent'); } catch (_) { /* an older version kept a search history; it is gone now */ }
   async function loadAliases() {
     try {
       const r = await fetch('aliases.json');
@@ -219,13 +211,12 @@
     const lc = (x) => x.toLowerCase();
     function compute() {
       const v = input.value.trim(), lv = lc(v), out = [], seen = new Set();
-      const push = (text, kind, label) => { const k = lc(text); if (seen.has(k) || k === lv) return; seen.add(k); out.push({ text, kind, label }); };
-      if (!v) loadRecent().slice(0, 6).forEach((t) => push(t, 'recent'));
-      else if (v.length >= 2) {
-        aliasList.filter((x) => lc(x.a).startsWith(lv) || lc(x.n).startsWith(lv)).slice(0, 4).forEach((x) => push(x.n, 'alias', lc(x.a) === lv ? '' : x.a));
-        loadRecent().filter((t) => lc(t).includes(lv)).slice(0, 3).forEach((t) => push(t, 'recent'));
-      }
-      return out.slice(0, 6);
+      if (v.length < 2) return out;
+      aliasList.filter((x) => lc(x.a).startsWith(lv) || lc(x.n).startsWith(lv)).slice(0, 5).forEach((x) => {
+        const k = lc(x.n); if (seen.has(k) || k === lv) return; seen.add(k);
+        out.push({ text: x.n, label: lc(x.a) === lv ? '' : x.a });
+      });
+      return out;
     }
     function close() { box.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
     function mark(i) {
@@ -240,14 +231,10 @@
     function show() {
       items = compute();
       if (!items.length || document.activeElement !== input) { close(); return; }
-      const empty = !input.value.trim();
-      box.replaceChildren(...[
-        empty ? h('div', { class: 'sug-head' }, h('span', { text: 'Recent' }), h('button', { type: 'button', class: 'sug-clear', onclick: () => { saveRecent([]); close(); } }, 'Clear')) : null,
-        ...items.map((it, i) => h('div', { class: 'sug-item', role: 'option', id: 'sug' + i, 'aria-selected': 'false', 'data-i': i },
-          h('span', { class: 'sug-ic', 'aria-hidden': 'true', text: it.kind === 'recent' ? '↺' : '↗' }),
-          h('span', { class: 'sug-t', text: it.text }),
-          it.label ? h('span', { class: 'sug-tag', text: it.label }) : null))
-      ].filter(Boolean));
+      box.replaceChildren(...items.map((it, i) => h('div', { class: 'sug-item', role: 'option', id: 'sug' + i, 'aria-selected': 'false', 'data-i': i },
+        h('span', { class: 'sug-ic', 'aria-hidden': 'true', text: '↗' }),
+        h('span', { class: 'sug-t', text: it.text }),
+        it.label ? h('span', { class: 'sug-tag', text: it.label }) : null)));
       box.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
     }
     box.addEventListener('mousedown', (e) => e.preventDefault()); /* keep the cursor in the search box */
@@ -269,7 +256,7 @@
     let t = String(q || '').trim().slice(0, 300);
     const full = aliasMap.get(t.toLowerCase());
     if (full) t = full; /* a short name such as "ps" searches for "Photoshop" */
-    if (t) { addRecent(t); if (window.mxTrack) window.mxTrack('search', { search_term: t.slice(0, 100), category: modeLabel() }); }
+    if (t) { if (window.mxTrack) window.mxTrack('search', { search_term: t.slice(0, 100), category: modeLabel() }); }
     go({ q: t });
     if (matchMedia('(pointer: coarse)').matches) $('#q').blur();
   }
@@ -687,7 +674,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261224'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261225'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
