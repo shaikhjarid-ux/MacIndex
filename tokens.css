@@ -27,6 +27,8 @@
   --font: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --mono-ph: "Geist Mono", "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --card-border: rgba(125, 176, 238, 0.26);
+  --card-border-hover: rgba(125, 176, 238, 0.55);
   color-scheme: dark;
 }
 
@@ -37,6 +39,8 @@ html[data-theme="cute"] {
   --text: #FFF1F4; --text-2: #C7A9B3; --text-3: #B08F9B;
   --accent: #FF6B8B; --accent-2: #FFB3C2;
   --ix: #FF6B8B; --ix-2: #FFB3C2; --ix-solid: #E8567A;
+  --card-border: rgba(255, 179, 194, 0.30);
+  --card-border-hover: rgba(255, 179, 194, 0.6);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

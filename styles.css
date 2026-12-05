@@ -80,7 +80,7 @@ kbd {
   padding: clamp(72px, 23vh, 200px) 20px 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "brand mascot" "tagline mascot" "seg seg" "search search" "all all" "line line" "suggest suggest";
+  grid-template-areas: "brand mascot" "tagline mascot" "seg seg" "search search" "all all" "line line" "suggest suggest" "music music";
 }
 
 .brand { grid-area: brand; justify-self: start; display: inline-flex; align-items: center; gap: 14px; color: var(--text); }
@@ -534,7 +534,7 @@ html[data-theme="cute"] body:not(.has-results) .mascot {
 }
 @media (max-width: 600px) {
   /* narrow: the wordmark needs the full width, so the badge sits beside the tagline only */
-  html[data-theme="cute"] body:not(.has-results) .bar { grid-template-areas: "brand brand" "tagline mascot" "seg seg" "search search" "all all" "line line" "suggest suggest"; }
+  html[data-theme="cute"] body:not(.has-results) .bar { grid-template-areas: "brand brand" "tagline mascot" "seg seg" "search search" "all all" "line line" "suggest suggest" "music music"; }
   html[data-theme="cute"] body:not(.has-results) .mascot { width: 60px; height: 60px; margin-top: 14px; align-self: start; }
 }
 html[data-theme="cute"] .brand-logo rect:nth-child(1) { fill: #241420; stroke: #FF6B8B; }
@@ -546,6 +546,7 @@ html[data-theme="cute"] .btn:hover { background: #2E1A28; }
 html[data-theme="cute"] .btn-primary:hover { background: #FF8AA3; }
 html[data-theme="cute"] .support-btn { border-bottom-color: var(--ix-2); }
 html[data-theme="cute"] .searchbar input::placeholder { color: #9A7A86; }
+html[data-theme="cute"] .qfield.is-typing input::placeholder { color: transparent; }
 html[data-theme="cute"] .searchbar:focus-within { border-color: var(--ix); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), 0 0 0 3px rgba(255, 107, 139, .26); }
 html[data-theme="cute"] .chip[aria-pressed="true"],
 html[data-theme="cute"] .sug-item:hover, html[data-theme="cute"] .sug-item.is-active { background: rgba(255, 107, 139, .14); border-color: rgba(255, 179, 194, .7); }
@@ -588,3 +589,7 @@ html[data-theme="cute"] .status.is-offline, html[data-theme="cute"] .status.is-e
   html.egg-rainbow .brand-name { animation: mx-hue 1.2s linear infinite; }
   @keyframes mx-hue { from { filter: hue-rotate(0); } to { filter: hue-rotate(360deg); } }
 }
+
+/* Music switch: same switch as "Merge", tucked under the example searches, start page only */
+.musicrow { grid-area: music; margin-top: 12px; display: flex; align-items: center; }
+body.has-results .musicrow { display: none; }

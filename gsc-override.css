@@ -95,7 +95,7 @@ html, body.engine {
 .gsc-webResult.gsc-result {
   display: block;
   background: var(--surface) !important;
-  border: 1px solid var(--border) !important;
+  border: 1px solid var(--card-border) !important;
   border-radius: 8px !important;
   padding: 8px 12px !important;
   margin: 0 0 6px !important;
@@ -105,7 +105,7 @@ html, body.engine {
 }
 .gsc-webResult.gsc-result:hover {
   background: var(--surface-2) !important;
-  border-color: var(--border-strong) !important;
+  border-color: var(--card-border-hover) !important;
 }
 .gs-webResult.gs-result, .gs-result { min-width: 0; margin: 0 !important; padding: 0 !important; }
 .gs-webResult.gs-result > *, .gs-result .gsc-table-cell-snippet-close > * { margin-top: 0 !important; margin-bottom: 0 !important; }
