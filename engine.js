@@ -189,7 +189,14 @@
       line.className = 'mx-src';
       const a = document.createElement('a');
       a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = host;
-      line.append('Source: ', a);
+      /* The site's own small icon, shown only if it loads. */
+      const ico = document.createElement('img');
+      ico.className = 'mx-fav'; ico.alt = ''; ico.width = 14; ico.height = 14; ico.hidden = true;
+      ico.loading = 'lazy'; ico.referrerPolicy = 'no-referrer';
+      ico.addEventListener('load', () => { ico.hidden = false; });
+      ico.addEventListener('error', () => ico.remove());
+      ico.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host);
+      line.append(ico, 'Source: ', a);
       const anchor = el.querySelector('.gsc-thumbnail-inside') || el.firstElementChild;
       if (!anchor) return;
       el.setAttribute('data-mx-src', host);

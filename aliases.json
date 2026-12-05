@@ -1,0 +1,117 @@
+{
+ "_readme": "Short names people type. Typing the short name (a) searches for the full name (n). Add or remove lines freely.",
+ "aliases": [
+  {
+   "a": "ps",
+   "n": "Photoshop"
+  },
+  {
+   "a": "fcp",
+   "n": "Final Cut Pro"
+  },
+  {
+   "a": "lr",
+   "n": "Lightroom"
+  },
+  {
+   "a": "ae",
+   "n": "After Effects"
+  },
+  {
+   "a": "pr",
+   "n": "Premiere Pro"
+  },
+  {
+   "a": "dr",
+   "n": "DaVinci Resolve"
+  },
+  {
+   "a": "vscode",
+   "n": "Visual Studio Code"
+  },
+  {
+   "a": "obs",
+   "n": "OBS Studio"
+  },
+  {
+   "a": "gb",
+   "n": "GarageBand"
+  },
+  {
+   "a": "ytdl",
+   "n": "yt-dlp"
+  },
+  {
+   "a": "gptk",
+   "n": "Game Porting Toolkit"
+  },
+  {
+   "a": "hb",
+   "n": "Homebrew"
+  },
+  {
+   "a": "bg3",
+   "n": "Baldur's Gate 3"
+  },
+  {
+   "a": "gta",
+   "n": "Grand Theft Auto"
+  },
+  {
+   "a": "cp2077",
+   "n": "Cyberpunk 2077"
+  },
+  {
+   "a": "rdr2",
+   "n": "Red Dead Redemption 2"
+  },
+  {
+   "a": "wow",
+   "n": "World of Warcraft"
+  },
+  {
+   "a": "lol",
+   "n": "League of Legends"
+  },
+  {
+   "a": "cs2",
+   "n": "Counter-Strike 2"
+  },
+  {
+   "a": "mc",
+   "n": "Minecraft"
+  },
+  {
+   "a": "ffxiv",
+   "n": "Final Fantasy XIV"
+  },
+  {
+   "a": "tw3",
+   "n": "The Witcher 3"
+  },
+  {
+   "a": "sc2",
+   "n": "StarCraft II"
+  },
+  {
+   "a": "d4",
+   "n": "Diablo IV"
+  },
+  {
+   "a": "poe",
+   "n": "Path of Exile"
+  },
+  {
+   "a": "nms",
+   "n": "No Man's Sky"
+  },
+  {
+   "a": "hk",
+   "n": "Hollow Knight"
+  },
+  {
+   "a": "sdv",
+   "n": "Stardew Valley"
+  }
+ ]
+}

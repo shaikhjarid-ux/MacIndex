@@ -37,7 +37,7 @@
   function paint(t) {
     ctx.clearRect(0, 0, W, H);
     if (fx === 'haze') {
-      const g = [[.28 + .08 * Math.sin(t / 9000), .3, '124,131,255', .1], [.74 + .08 * Math.cos(t / 11000), .72, '59,130,246', .08]];
+      const g = [[.28 + .08 * Math.sin(t / 9000), .3, '74,144,226', .1], [.74 + .08 * Math.cos(t / 11000), .72, '59,130,246', .08]];
       for (const q of g) {
         const gr = ctx.createRadialGradient(q[0] * W, q[1] * H, 0, q[0] * W, q[1] * H, Math.max(W, H) * .5);
         gr.addColorStop(0, 'rgba(' + q[2] + ',' + q[3] + ')'); gr.addColorStop(1, 'rgba(' + q[2] + ',0)');
@@ -48,7 +48,7 @@
     for (const p of ps) {
       if (fx === 'dust') { p.x += p.vx; p.y += p.vy; ctx.fillStyle = 'rgba(201,205,255,' + p.a + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
       else if (fx === 'snow') { p.y += .25 + p.r * .22; p.x += Math.sin(t / 1800 + p.ph) * .25; ctx.fillStyle = 'rgba(232,234,240,' + (p.a + .1) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .9, 0, 6.28); ctx.fill(); }
-      else if (fx === 'drizzle') { p.y += 3.2 + p.r; p.x += .9; ctx.strokeStyle = 'rgba(154,160,255,' + (p.a * .55) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * .27, p.y - p.l); ctx.stroke(); }
+      else if (fx === 'drizzle') { p.y += 3.2 + p.r; p.x += .9; ctx.strokeStyle = 'rgba(125,176,238,' + (p.a * .55) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * .27, p.y - p.l); ctx.stroke(); }
       else { p.y -= .18 + p.r * .08; p.x += Math.sin(t / 2500 + p.ph) * .12; const tw = .5 + .5 * Math.sin(t / 1200 + p.ph); ctx.fillStyle = 'rgba(124,131,255,' + (p.a * tw) + ')'; const s = 1.5 + p.r; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); }
       if (p.x < -12) p.x = W + 10; if (p.x > W + 12) p.x = -10; if (p.y > H + 14) p.y = -12; if (p.y < -14) p.y = H + 12;
     }

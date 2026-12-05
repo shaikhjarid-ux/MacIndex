@@ -191,8 +191,86 @@
     render();
   }
 
+  /* ---- Recent searches and short names (all kept on this device only) ---- */
+  const RECENT_KEY = 'macindex.recent';
+  let aliasList = [];
+  let aliasMap = new Map();
+  function loadRecent() {
+    try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x).slice(0, 8) : []; } catch (_) { return []; }
+  }
+  function saveRecent(list) { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8))); } catch (_) { /* private mode: no history, no problem */ } }
+  function addRecent(t) {
+    if (!t || L.parseCommand(t)) return;
+    saveRecent([t].concat(loadRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())));
+  }
+  async function loadAliases() {
+    try {
+      const r = await fetch('aliases.json');
+      if (!r.ok) return;
+      const j = await r.json();
+      aliasList = (Array.isArray(j.aliases) ? j.aliases : []).filter((x) => x && typeof x.a === 'string' && typeof x.n === 'string' && x.a && x.n);
+      aliasMap = new Map(aliasList.map((x) => [x.a.toLowerCase(), x.n]));
+    } catch (_) { /* optional file */ }
+  }
+
+  function suggestBox() {
+    const input = $('#q'), box = $('#sug');
+    let items = [], active = -1, closeTimer = 0;
+    const lc = (x) => x.toLowerCase();
+    function compute() {
+      const v = input.value.trim(), lv = lc(v), out = [], seen = new Set();
+      const push = (text, kind, label) => { const k = lc(text); if (seen.has(k) || k === lv) return; seen.add(k); out.push({ text, kind, label }); };
+      if (!v) loadRecent().slice(0, 6).forEach((t) => push(t, 'recent'));
+      else if (v.length >= 2) {
+        aliasList.filter((x) => lc(x.a).startsWith(lv) || lc(x.n).startsWith(lv)).slice(0, 4).forEach((x) => push(x.n, 'alias', lc(x.a) === lv ? '' : x.a));
+        loadRecent().filter((t) => lc(t).includes(lv)).slice(0, 3).forEach((t) => push(t, 'recent'));
+      }
+      return out.slice(0, 6);
+    }
+    function close() { box.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+    function mark(i) {
+      active = i;
+      box.querySelectorAll('.sug-item').forEach((el, n) => { el.classList.toggle('is-active', n === i); el.setAttribute('aria-selected', String(n === i)); });
+      if (i >= 0) input.setAttribute('aria-activedescendant', 'sug' + i); else input.removeAttribute('aria-activedescendant');
+    }
+    function pick(i) {
+      const it = items[i]; if (!it) return;
+      close(); input.value = it.text; syncInputUi(); submitQuery(it.text);
+    }
+    function show() {
+      items = compute();
+      if (!items.length || document.activeElement !== input) { close(); return; }
+      const empty = !input.value.trim();
+      box.replaceChildren(...[
+        empty ? h('div', { class: 'sug-head' }, h('span', { text: 'Recent' }), h('button', { type: 'button', class: 'sug-clear', onclick: () => { saveRecent([]); close(); } }, 'Clear')) : null,
+        ...items.map((it, i) => h('div', { class: 'sug-item', role: 'option', id: 'sug' + i, 'aria-selected': 'false', 'data-i': i },
+          h('span', { class: 'sug-ic', 'aria-hidden': 'true', text: it.kind === 'recent' ? '↺' : '↗' }),
+          h('span', { class: 'sug-t', text: it.text }),
+          it.label ? h('span', { class: 'sug-tag', text: it.label }) : null))
+      ].filter(Boolean));
+      box.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
+    }
+    box.addEventListener('mousedown', (e) => e.preventDefault()); /* keep the cursor in the search box */
+    box.addEventListener('click', (e) => { const el = e.target.closest('.sug-item'); if (el) pick(Number(el.dataset.i)); });
+    input.addEventListener('input', show);
+    input.addEventListener('focus', show);
+    input.addEventListener('blur', () => { clearTimeout(closeTimer); closeTimer = setTimeout(close, 180); });
+    $('#searchForm').addEventListener('submit', close);
+    input.addEventListener('keydown', (e) => {
+      if (box.hidden) { if (e.key === 'ArrowDown' && !e.altKey) show(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); mark((active + 1) % items.length); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(active <= 0 ? items.length - 1 : active - 1); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(active); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+  }
+
   function submitQuery(q) {
-    go({ q: String(q || '').trim().slice(0, 300) });
+    let t = String(q || '').trim().slice(0, 300);
+    const full = aliasMap.get(t.toLowerCase());
+    if (full) t = full; /* a short name such as "ps" searches for "Photoshop" */
+    if (t) { addRecent(t); if (window.mxTrack) window.mxTrack('search', { search_term: t.slice(0, 100), category: modeLabel() }); }
+    go({ q: t });
     if (matchMedia('(pointer: coarse)').matches) $('#q').blur();
   }
 
@@ -505,6 +583,7 @@
       showStatus('setup');
       return;
     }
+    if (!navigator.onLine) { showStatus('offline'); return; }
     showStatus('loading');
     const rid = String(frameRid);
     frameEl().setAttribute('data-loaded', '1');
@@ -581,6 +660,14 @@
           f ? h('button', { type: 'button', class: 'btn btn-small', onclick: () => go({ filter: '' }) }, 'Turn off “' + f.label + '”') : null,
           state.all ? null : h('button', { type: 'button', class: 'btn btn-small', onclick: () => setTab(o) }, 'Try in ' + TAB_LABEL[o]))
       );
+    } else if (kind === 'offline') {
+      setLine('warn', 'offline');
+      s.classList.add('is-offline');
+      s.replaceChildren(
+        h('strong', { text: 'You’re offline' }),
+        'MacIndex needs a connection to search. Reconnect and it will pick up right where you left off.',
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-small btn-primary', onclick: () => { frameKey = ''; renderResults(); } }, 'Try again'))
+      );
     } else if (kind === 'error') {
       setLine('err', 'couldn’t load results');
       s.replaceChildren(
@@ -600,7 +687,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261222'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261224'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
@@ -884,11 +971,13 @@
     });
     input.addEventListener('input', syncInputUi);
     $('#clearBtn').addEventListener('click', clearSearch);
+    suggestBox();
     $('#seg').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]');
       if (b) setTab(b.dataset.tab); /* deliberately no input.focus(): switching category must not pop the mobile keyboard */
     });
     $('#btnSupport').addEventListener('click', openSupport);
+    window.addEventListener('online', () => { const st = $('#status'); if (!st.hidden && st.classList.contains('is-offline')) { frameKey = ''; renderResults(); } });
     /* Suggest / request form (Formspree). The address lives in the form's action attribute. */
     (function feedback() {
       const dlg = $('#fbModal'), form = $('#fbForm'), out = $('#fbMsgOut'), send = $('#fbSend');
@@ -991,6 +1080,7 @@
       console.error(err);
       return;
     }
+    loadAliases();
     bind();
     readUrl();
     $('#q').value = state.q;

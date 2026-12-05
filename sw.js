@@ -2,11 +2,11 @@
    It NEVER stores or answers search results: engine.html (the Google frame), every cross-origin request
    (Google's scripts and results) and every non-GET request go straight to the network, untouched.
    Bump VERSION together with APP_VERSION in app.js and the ?v= on the script/style links. */
-const VERSION = '20261222';
+const VERSION = '20261224';
 const CACHE = 'macindex-static-' + VERSION;
 const SHELL = [
-  './', 'index.html', 'styles.css?v=' + VERSION, 'tokens.css?v=' + VERSION, 'lib.js?v=' + VERSION, 'app.js?v=' + VERSION, 'fx.js?v=' + VERSION,
-  'config.json', 'manifest.json', 'fonts/GeistMono.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
+  './', 'index.html', 'styles.css?v=' + VERSION, 'tokens.css?v=' + VERSION, 'lib.js?v=' + VERSION, 'app.js?v=' + VERSION, 'fx.js?v=' + VERSION, 'analytics.js?v=' + VERSION,
+  'config.json', 'aliases.json', 'offline.html', 'offline.css', 'manifest.json', 'fonts/GeistMono.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (event) => {
       fetch(req).then((res) => {
         if (res.ok && !url.search) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', copy)); }
         return res;
-      }).catch(() => caches.match('index.html').then((r) => r || caches.match('./')).then((r) => r || Response.error()))
+      }).catch(() => caches.match('index.html').then((r) => r || caches.match('./')).then((r) => r || caches.match('offline.html')).then((r) => r || Response.error()))
     );
     return;
   }

@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <!-- GitHub Pages ignores the _headers file, so the page policy is also set here. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://formspree.io; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="MacIndex — Mac software &amp; games search">
@@ -37,8 +37,8 @@
   <meta name="twitter:image:alt" content="MacIndex: search Mac software and games across hand-picked sites.">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='9' fill='%23151922' stroke='%235B63F5' stroke-width='1.5'/%3E%3Ccircle cx='18' cy='18' r='8.5' fill='none' stroke='%239AA0FF' stroke-width='3'/%3E%3Crect x='12.5' y='13.5' width='11' height='9' rx='1.8' fill='%235B63F5'/%3E%3Crect x='12.5' y='13.5' width='11' height='3' rx='1.5' fill='%23C9CDFF'/%3E%3Cpath d='M24.5 24.5L31.5 31.5' stroke='%239AA0FF' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="tokens.css?v=20261222">
-  <link rel="stylesheet" href="styles.css?v=20261222">
+  <link rel="stylesheet" href="tokens.css?v=20261224">
+  <link rel="stylesheet" href="styles.css?v=20261224">
 </head>
 <body class="is-hero">
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -48,22 +48,22 @@
     <div class="bar">
       <a class="brand" href="./" aria-label="MacIndex home">
         <svg class="brand-logo" viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#151922" stroke="#5B63F5" stroke-width="1.5"/>
-          <circle cx="18" cy="18" r="8.5" fill="none" stroke="#9AA0FF" stroke-width="3"/>
-          <rect x="12.5" y="13.5" width="11" height="9" rx="1.8" fill="#5B63F5"/>
-          <rect x="12.5" y="13.5" width="11" height="3" rx="1.5" fill="#C9CDFF"/>
-          <path d="M24.5 24.5L31.5 31.5" stroke="#9AA0FF" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#151922" stroke="#3B7FD0" stroke-width="1.5"/>
+          <circle cx="18" cy="18" r="8.5" fill="none" stroke="#7DB0EE" stroke-width="3"/>
+          <rect x="12.5" y="13.5" width="11" height="9" rx="1.8" fill="#3B7FD0"/>
+          <rect x="12.5" y="13.5" width="11" height="3" rx="1.5" fill="#D2E3F8"/>
+          <path d="M24.5 24.5L31.5 31.5" stroke="#7DB0EE" stroke-width="3.2" stroke-linecap="round" fill="none"/>
         </svg>
         <span class="brand-name">Mac<b>Index</b></span>
       </a>
-      <p class="tagline">Search Mac software and games across hand-picked sites.</p>
+      <p class="tagline">Search Mac apps and games across a hand-picked list of sites.</p>
 
       <button type="button" id="btnSupport" class="btn btn-ghost support-btn" aria-haspopup="dialog">Support Me</button>
 
       <div class="seg" id="seg" role="group" aria-label="Search mode" data-active="software">
         <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" data-tab="software" aria-pressed="true" aria-keyshortcuts="Alt+1"><span>Software</span><kbd aria-hidden="true">⌥1</kbd></button>
-        <button type="button" data-tab="games" aria-pressed="false" aria-keyshortcuts="Alt+2"><span>Games</span><kbd aria-hidden="true">⌥2</kbd></button>
+        <button type="button" data-tab="software" aria-pressed="true" aria-keyshortcuts="Alt+1"><span>Software</span></button>
+        <button type="button" data-tab="games" aria-pressed="false" aria-keyshortcuts="Alt+2"><span>Games</span></button>
       </div>
 
       <form id="searchForm" class="searchbar" role="search" autocomplete="off">
@@ -72,8 +72,10 @@
         <span class="ph" aria-hidden="true"><span id="phText"></span><i class="ph-caret"></i></span>
         <input id="q" name="q" type="text" enterkeyhint="search"
                placeholder="Search Mac software…" aria-label="Search" aria-keyshortcuts="/ Control+K Meta+K"
-               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false">
         </div>
+        <div class="sug" id="sug" role="listbox" aria-label="Recent searches and shortcuts" hidden></div>
         <button type="button" id="clearBtn" class="icon-btn" aria-label="Clear search" hidden>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
@@ -201,8 +203,9 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js?v=20261222"></script>
-  <script src="fx.js?v=20261222" defer></script>
-  <script src="app.js?v=20261222" defer></script>
+  <script src="lib.js?v=20261224"></script>
+  <script src="analytics.js?v=20261224"></script>
+  <script src="fx.js?v=20261224" defer></script>
+  <script src="app.js?v=20261224" defer></script>
 </body>
 </html>
