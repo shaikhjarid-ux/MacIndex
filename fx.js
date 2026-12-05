@@ -7,6 +7,7 @@
   if (!cv || !cv.getContext) return;
   const ctx = cv.getContext('2d');
   const EFFECTS = ['dust', 'snow', 'drizzle', 'bits', 'haze'];
+  const cute = () => document.documentElement.getAttribute('data-theme') === 'cute';
   const KEY = 'macindex.fx';
   let fx;
   try {
@@ -15,6 +16,8 @@
     fx = pool[Math.floor(Math.random() * pool.length)];
     localStorage.setItem(KEY, fx);
   } catch (_) { fx = EFFECTS[Math.floor(Math.random() * EFFECTS.length)]; }
+  const normalFx = fx;
+  fx = cute() ? 'petals' : normalFx;
   cv.dataset.effect = fx;
 
   const rm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -22,7 +25,7 @@
   let W = 0, H = 0, dpr = 1, ps = [], raf = 0, last = 0;
 
   function seed() {
-    const per = { dust: 9000, snow: 9000, drizzle: 16000, bits: 12000, haze: 0 }[fx];
+    const per = { dust: 9000, snow: 9000, drizzle: 16000, bits: 12000, haze: 0, petals: 14000 }[fx];
     const n = fx === 'haze' ? 0 : Math.min(70, Math.round((W * H) / per));
     ps = [];
     for (let i = 0; i < n; i++) ps.push({ x: R() * W, y: R() * H, r: .6 + R() * 1.3, vx: (R() - .5) * .3, vy: (R() - .5) * .2, a: .15 + R() * .3, ph: R() * 6.28, l: 8 + R() * 8 });
@@ -46,6 +49,13 @@
       return;
     }
     for (const p of ps) {
+      if (fx === 'petals') {
+        p.y += .3 + p.r * .25; p.x += Math.sin(t / 1600 + p.ph) * .45;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ph + t / 2400);
+        ctx.fillStyle = 'rgba(255,179,194,' + (p.a + .1) + ')'; ctx.beginPath(); ctx.ellipse(0, 0, p.r * 3.2, p.r * 1.7, 0, 0, 6.28); ctx.fill(); ctx.restore();
+        if (p.y > H + 14) { p.y = -12; p.x = R() * W; } if (p.x < -12) p.x = W + 10; if (p.x > W + 12) p.x = -10;
+        continue;
+      }
       if (fx === 'dust') { p.x += p.vx; p.y += p.vy; ctx.fillStyle = 'rgba(201,205,255,' + p.a + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
       else if (fx === 'snow') { p.y += .25 + p.r * .22; p.x += Math.sin(t / 1800 + p.ph) * .25; ctx.fillStyle = 'rgba(232,234,240,' + (p.a + .1) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .9, 0, 6.28); ctx.fill(); }
       else if (fx === 'drizzle') { p.y += 3.2 + p.r; p.x += .9; ctx.strokeStyle = 'rgba(125,176,238,' + (p.a * .55) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * .27, p.y - p.l); ctx.stroke(); }
@@ -66,6 +76,9 @@
     if (!hidden()) raf = requestAnimationFrame(loop);
   }
   size();
+  /* Cutify on/off: swap the effect live */
+  new MutationObserver(() => { const n = cute() ? 'petals' : normalFx; if (n === fx) return; fx = n; cv.dataset.effect = fx; seed(); ctx.clearRect(0, 0, W, H); if (rm.matches || hidden()) paint(0); else kick(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); if (rm.matches || hidden()) paint(0); }, 150); });
   document.addEventListener('visibilitychange', kick);

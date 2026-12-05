@@ -100,3 +100,7 @@ A switch under the search box ("Search both categories", with an (i) hint) searc
 ## Link previews
 
 `og-image.png` (1200x630) plus Open Graph / Twitter tags in `index.html`. Previews need absolute addresses, so they point at the GitHub Pages copy; change those two URLs if the site moves.
+
+## Music credits
+bg-normal.mp3: Creo - Flow
+bg-cute.mp3: 2SCOOPS - Donuts [NCS Release] (NCS: https://ncs.io)

@@ -49,7 +49,7 @@
       const f = document.createElement('iframe');
       f.className = 'leaf';
       f.title = 'Google web results ' + (i + 1);
-      f.style.cssText = 'display:block;width:100%;height:' + PENDING_H + 'px;border:0;margin:0;overflow:hidden;transform:translateZ(0);background:#0B0D10;color-scheme:dark'; // not display:none, or the engine inside would never lay out
+      f.style.cssText = 'display:block;width:100%;height:' + PENDING_H + 'px;border:0;margin:0;overflow:hidden;transform:translateZ(0);background:var(--bg,#0B0D10);color-scheme:dark'; // not display:none, or the engine inside would never lay out
       f.setAttribute('scrolling', 'no');
       f.src = 'engine.html?v=' + encodeURIComponent(params.get('v') || '') + '&leaf=' + i + '&cx=' + encodeURIComponent(c) + '&q=' + encodeURIComponent(q) +
         '&rid=' + encodeURIComponent(rid) + '&domains=' + encodeURIComponent(params.get('domains') || '');

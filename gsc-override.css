@@ -335,3 +335,8 @@ html.mx-nobrand .gcsc-more-maybe-branding-root, html.mx-nobrand .gcsc-branding {
 /* the small site icon before "Source: site" */
 .mx-src .mx-fav { width: 0; height: 14px; margin: 0; opacity: 0; vertical-align: -2px; border-radius: 3px; }
 .mx-src .mx-fav.is-on { width: 14px; margin-right: 6px; opacity: 1; }
+
+/* Cutify: the few literal blues */
+html[data-theme="cute"], html[data-theme="cute"] body.engine { color-scheme: dark; }
+html[data-theme="cute"] .gsc-cursor-current-page { background: rgba(255, 107, 139, .16) !important; border-color: rgba(255, 179, 194, .7) !important; }
+html[data-theme="cute"] .gsc-refinementhActive, html[data-theme="cute"] .gsc-tabhActive { border-color: rgba(255, 179, 194, .5) !important; background: rgba(255, 107, 139, .12) !important; }

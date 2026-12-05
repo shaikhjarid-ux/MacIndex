@@ -37,8 +37,9 @@
   <meta name="twitter:image:alt" content="MacIndex: search Mac software and games across hand-picked sites.">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='9' fill='%23151922' stroke='%235B63F5' stroke-width='1.5'/%3E%3Ccircle cx='18' cy='18' r='8.5' fill='none' stroke='%239AA0FF' stroke-width='3'/%3E%3Crect x='12.5' y='13.5' width='11' height='9' rx='1.8' fill='%235B63F5'/%3E%3Crect x='12.5' y='13.5' width='11' height='3' rx='1.5' fill='%23C9CDFF'/%3E%3Cpath d='M24.5 24.5L31.5 31.5' stroke='%239AA0FF' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="tokens.css?v=20261226">
-  <link rel="stylesheet" href="styles.css?v=20261226">
+  <script src="theme.js?v=20261227"></script>
+  <link rel="stylesheet" href="tokens.css?v=20261227">
+  <link rel="stylesheet" href="styles.css?v=20261227">
 </head>
 <body class="is-hero">
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -57,6 +58,7 @@
         <span class="brand-name">Mac<b>Index</b></span>
       </a>
       <p class="tagline">Search Mac apps and games across a hand-picked list of sites.</p>
+      <div class="mascot" aria-hidden="true"></div>
 
       <button type="button" id="btnSupport" class="btn btn-ghost support-btn" aria-haspopup="dialog">Support Me</button>
 
@@ -87,6 +89,10 @@
           <span class="switch-label">Search both categories</span>
         </button>
         <button type="button" id="allInfo" class="info-btn" aria-label="What does searching both categories do?" aria-expanded="false" aria-controls="allTip"><span class="info-dot" aria-hidden="true">i</span></button>
+        <button type="button" id="cuteToggle" class="switch switch-cute" role="switch" aria-checked="false" title="Cutify: a softer rose theme">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          <span class="switch-label">Cutify</span>
+        </button>
         <div id="allTip" class="tip" role="tooltip" hidden>Searches Software and Games together to help make your results better. You get matches from both, and the same page is never listed twice.</div>
       </div>
       <p class="statusline" id="statusLine" data-tone="idle"><span class="dot" aria-hidden="true"></span><span id="statusLineText">ready</span></p>
@@ -203,9 +209,11 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js?v=20261226"></script>
-  <script src="analytics.js?v=20261226"></script>
-  <script src="fx.js?v=20261226" defer></script>
-  <script src="app.js?v=20261226" defer></script>
+  <script src="lib.js?v=20261227"></script>
+  <script src="analytics.js?v=20261227"></script>
+  <script src="fx.js?v=20261227" defer></script>
+  <script src="eggs.js?v=20261227" defer></script>
+  <script src="music.js?v=20261227" defer></script>
+  <script src="app.js?v=20261227" defer></script>
 </body>
 </html>

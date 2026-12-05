@@ -257,6 +257,7 @@
     const full = aliasMap.get(t.toLowerCase());
     if (full) t = full; /* a short name such as "ps" searches for "Photoshop" */
     if (t) { if (window.mxTrack) window.mxTrack('search', { search_term: t.slice(0, 100), category: modeLabel() }); }
+    if (window.mxEgg) window.mxEgg.query(t);
     go({ q: t });
     if (matchMedia('(pointer: coarse)').matches) $('#q').blur();
   }
@@ -657,6 +658,7 @@
       );
     } else if (kind === 'error') {
       setLine('err', 'couldn’t load results');
+      s.classList.add('is-error');
       s.replaceChildren(
         h('strong', { text: 'Couldn’t load Google results' }),
         'The search engine didn’t respond. An ad or script blocker may be blocking cse.google.com, or the connection dropped.',
@@ -674,7 +676,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261226'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261227'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 

@@ -30,5 +30,14 @@
   color-scheme: dark;
 }
 
+/* Cutify: a softer rose-on-near-black palette. Same layout; see styles.css (Cutify block) for the few literal colours. */
+html[data-theme="cute"] {
+  --bg: #14090F; --surface: #1D0F18; --surface-2: #241420;
+  --border: rgba(255, 179, 194, 0.12); --border-strong: rgba(255, 179, 194, 0.22);
+  --text: #FFF1F4; --text-2: #C7A9B3; --text-3: #B08F9B;
+  --accent: #FF6B8B; --accent-2: #FFB3C2;
+  --ix: #FF6B8B; --ix-2: #FFB3C2; --ix-solid: #E8567A;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
