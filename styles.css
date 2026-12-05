@@ -95,7 +95,8 @@ kbd {
   height: auto; padding: 6px 0; background: none; border: 0; border-radius: 0;
   border-bottom: 1px solid rgba(154, 160, 255, .5);
   border-bottom-color: rgba(154, 160, 255, .85);
-  color: #E4E6EE; font-size: 13px; font-weight: 500; letter-spacing: .01em;
+  color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .01em;
+  border-bottom-width: 2px; border-bottom-color: var(--ix-2);
 }
 .support-btn:hover { background: none; border-color: var(--ix-2); color: #fff; }
 
@@ -390,19 +391,19 @@ select.field { appearance: none; padding-right: 28px; background-image: linear-g
 .addr-copy.is-copied .addr-hint { color: var(--ix-2); }
 
 /* ---------- DMCA ---------- */
-.footer-mid { display: inline-flex; align-items: center; gap: 18px; }
+.footer-mid { display: inline-flex; align-items: center; gap: 10px; }
 .modal.modal-sm { width: min(440px, calc(100vw - 24px)); }
 .dmca-text { font-size: 14px; line-height: 1.65; color: var(--text-2); }
-.footer-link { background: none; border: 0; padding: 8px 0; font: inherit; color: inherit; cursor: pointer; }
-.footer-link:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link { background: rgba(255,255,255,.04); border: 1px solid var(--border-strong); border-radius: 999px; padding: 7px 14px; font: inherit; color: var(--text-2); cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.footer-link:hover { color: var(--text); border-color: var(--ix-2); background: rgba(124,131,255,.1); }
 .footer-link:focus-visible { outline: 2px solid var(--ix-2); outline-offset: 2px; }
 
-.footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 56px; min-height: 44px; border-top: 1px solid var(--border); font: 500 11px/1.4 var(--mono); color: #6E7482; }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 56px; min-height: 56px; border-top: 1px solid var(--border); font: 500 11px/1.4 var(--mono); color: #6E7482; }
 .footer kbd { padding: 0; background: none; border: 0; color: var(--text-2); font-size: 11px; }
 @media (min-width: 601px) {
   .footer { display: grid; grid-template-columns: 1fr auto 1fr; }
   .footer .footer-mid { grid-column: 2; justify-self: center; }
-  .footer .footer-link { letter-spacing: .04em; font-size: 12px; color: var(--text-2); }
+  .footer .footer-link { letter-spacing: .04em; font-size: 12px; }
   .footer .footer-keys { grid-column: 3; justify-self: end; }
 }
 .footer-keys { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; justify-content: flex-end; }
@@ -413,7 +414,7 @@ body.has-results .footer { display: none; }
 
 
 /* ---------- Installable app (PWA) ---------- */
-.footer .footer-link.footer-install { grid-column: 1; grid-row: 1; justify-self: start; color: var(--text-3); letter-spacing: .02em; }
+.footer .footer-link.footer-install { grid-column: 1; grid-row: 1; justify-self: start; letter-spacing: .02em; }
 @media (max-width: 600px) { .footer-install { margin-left: auto; } }
 .install-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.6; color: var(--text-2); }
 .install-steps strong { font-weight: 600; color: var(--text); }
