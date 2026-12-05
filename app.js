@@ -303,7 +303,7 @@
   /* Rotating typewriter placeholder (an overlay on top of the empty input). Runs only while the box is empty, unfocused, the page is visible and
      the visitor hasn't asked for reduced motion; focusing or typing stops it at once and restores the plain
      placeholder. It only ever changes the placeholder, never the value. */
-  const MESSAGES = ["BEEP-BOOP!! BZZZZT... WHIRRRR... KCHUNK!", "Hey, get ready to DIEEE", "What are we getting ourselves into today?", "Go on, we're curious.", "Stealing your RAM. HEHE", "WHaT??! THERes SomThiNg U WaNt?!?!", "Stop staring at me", "Dig a little deeper.", "You have bad breath", "Stealing your IP address", "Me... no speak no english a espanol alo ba ba", "Find something cool. Or don't.", "Your storage is crying already", "Hunting for hidden gems and hidden malware (jk)", "Donate to the poor (me)", "% $ @ ! ?", "Boink Boink Boink", "Malware detected!!!!!", "We both know you don't need this.", "You're still here? Search something", "We promise we're more useful than Google Images", "This website is malicious... my nose just grew an inch", "DONATE IM BROKE PLZ!"];
+  const MESSAGES = ["BEEP-BOOP!! BZZZZT... WHIRRRR... KCHUNK!", "Hey, get ready to DIEEE", "What are we getting ourselves into today?", "Go on, we're curious.", "Stealing your RAM. HEHE", "WHaT??! THERes SomThiNg U WaNt?!?!", "Stop staring at me", "Dig a little deeper.", "You have bad breath", "Stealing your IP address", "Loading the loading screen...", "Find something cool. Or don't.", "Your storage is crying already", "Hunting for hidden gems and hidden malware (jk)", "Donate to the poor (me)", "% $ @ ! ?", "Boink Boink Boink", "Malware detected!!!!!", "We both know you don't need this.", "You're still here? Search something", "We promise we're more useful than Google Images", "This website is malicious... my nose just grew an inch", "DONATE IM BROKE PLZ!"];
   const TYPE_MS = 35, ERASE_MS = 20, GAP_MS = 350, RESUME_MS = 500;
   const holdMs = (msg) => 1100 + 16 * msg.length;
   const typer = (() => {
@@ -674,7 +674,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261225'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261226'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 

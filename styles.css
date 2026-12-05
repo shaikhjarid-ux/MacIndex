@@ -510,3 +510,8 @@ body.has-results .footer { display: none; }
 /* The search field keeps its text and clear button centred on the results page too. */
 body.has-results .searchbar { padding: 0 12px; }
 .brand-name b { color: var(--ix-2); }
+
+/* What you type, and the placeholder, use the same font and size as the animated lines. */
+.searchbar input, body.has-results .searchbar input { font-family: var(--mono-ph); font-size: 18px; letter-spacing: -.01em; }
+@media (max-width: 600px) { .searchbar input, body.has-results .searchbar input { font-size: 15px; } }
+@media (max-width: 340px) { .searchbar input, body.has-results .searchbar input { font-size: 14px; } }
