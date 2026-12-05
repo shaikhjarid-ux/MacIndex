@@ -8,24 +8,26 @@
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (_) { /* ignore */ } }
   function cute() { return root.getAttribute('data-theme') === 'cute'; }
 
-  function toast(id, title, line) {
-    var list = found(), fresh = list.indexOf(id) < 0;
-    if (fresh) { list.push(id); save(list); }
+  function toast(id, title) {
+    var list = found();
+    if (list.indexOf(id) >= 0) return; /* already found once: no popup again (the effect still plays) */
+    list.push(id); save(list);
     var box = document.getElementById('toasts');
     if (!box) return;
     Array.prototype.forEach.call(box.querySelectorAll('.toast.egg'), function (o) { o.remove(); }); /* one at a time */
+    var done = list.length === TOTAL;
     var t = document.createElement('div'); t.className = 'toast egg'; t.setAttribute('role', 'status');
-    var em = document.createElement('span'); em.className = 'egg-emoji'; em.textContent = '🥚'; em.setAttribute('aria-hidden', 'true');
+    var em = document.createElement('span'); em.className = 'egg-emoji'; em.textContent = '\uD83E\uDD5A'; em.setAttribute('aria-hidden', 'true');
     var tx = document.createElement('span'); tx.className = 'egg-text';
-    var b = document.createElement('strong');
-    b.textContent = 'You found an easter egg! ' + (fresh ? '(' + list.length + '/' + TOTAL + ')' : '(found again)');
+    var b = document.createElement('strong'); b.textContent = done ? 'All ' + TOTAL + ' easter eggs found!' : 'Easter egg found! ' + list.length + '/' + TOTAL;
     var s1 = document.createElement('span'); s1.className = 'egg-name'; s1.textContent = title;
     tx.appendChild(b); tx.appendChild(s1);
-    if (line) { var s2 = document.createElement('span'); s2.className = 'egg-line'; s2.textContent = line; tx.appendChild(s2); }
-    if (fresh && list.length === TOTAL) { var s3 = document.createElement('span'); s3.className = 'egg-line'; s3.textContent = 'That’s all ' + TOTAL + '! You absolute legend ♡'; tx.appendChild(s3); }
-    t.appendChild(em); t.appendChild(tx); box.appendChild(t);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'egg-x'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00D7';
+    t.appendChild(em); t.appendChild(tx); t.appendChild(x); box.appendChild(t);
+    var gone = function () { t.classList.remove('in'); setTimeout(function () { t.remove(); }, 220); };
+    x.addEventListener('click', gone);
     requestAnimationFrame(function () { t.classList.add('in'); });
-    setTimeout(function () { t.classList.remove('in'); setTimeout(function () { t.remove(); }, 260); }, 4600);
+    setTimeout(gone, 4500);
   }
 
   function flag(cls, ms) { root.classList.add(cls); setTimeout(function () { root.classList.remove(cls); }, ms); }
@@ -81,16 +83,16 @@
   }
 
   var EGGS = {
-    konami: function () { toast('konami', 'The Konami Code', '↑↑↓↓←→←→ B A. A classic never dies.'); flag('egg-rainbow', 4000); confetti(); },
-    logo: function () { toast('logo', 'Logo tickler', 'Five pokes and the logo throws a party.'); confetti(); },
-    roll: function () { toast('roll', 'Do a barrel roll!', 'Wheeee.'); if (!rm.matches) flag('egg-roll', 1300); },
-    askew: function () { toast('askew', 'Askew', 'Is it just us, or is everything slightly tilted?'); if (!rm.matches) flag('egg-askew', 4500); },
-    sudo: function () { toast('sudo', 'sudo', 'You are not in the sudoers file. This incident will be reported.'); },
-    matrix: function () { toast('matrix', 'Follow the white rabbit', 'There is no spoon. There are only Mac apps.'); matrix(); },
-    quit: function () { toast('quit', 'Force Quit', 'The spinning wheel of patience.'); beachball(); },
-    answer: function () { toast('answer', '42', 'The answer to life, the universe and everything. The question is still being compiled.'); },
-    thanks: function () { toast('thanks', 'Good manners', 'You’re welcome ♡'); confetti(true); },
-    mood: function () { toast('mood', 'Mood swings', 'Cutify, un-Cutify, Cutify… make up your mind ♡'); }
+    konami: function () { toast('konami', 'Konami code'); flag('egg-rainbow', 4000); confetti(); },
+    logo: function () { toast('logo', 'Logo tickler'); confetti(); },
+    roll: function () { toast('roll', 'Barrel roll'); if (!rm.matches) flag('egg-roll', 1300); },
+    askew: function () { toast('askew', 'Askew'); if (!rm.matches) flag('egg-askew', 4500); },
+    sudo: function () { toast('sudo', 'sudo: not in the sudoers file'); },
+    matrix: function () { toast('matrix', 'The Matrix'); matrix(); },
+    quit: function () { toast('quit', 'Force Quit'); beachball(); },
+    answer: function () { toast('answer', 'The answer: 42'); },
+    thanks: function () { toast('thanks', 'Good manners'); confetti(true); },
+    mood: function () { toast('mood', 'Mood swings'); }
   };
   var QUERIES = {
     'do a barrel roll': 'roll', 'barrel roll': 'roll', 'askew': 'askew', 'tilt': 'askew', 'matrix': 'matrix', 'the matrix': 'matrix',

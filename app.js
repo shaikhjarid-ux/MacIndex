@@ -676,7 +676,7 @@
 
   /* ------------------------------------------------------------------ 5 */
 
-  const APP_VERSION = '20261227'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
+  const APP_VERSION = '20261229'; // bump together with the ?v= on the script/style links, so GitHub Pages' cache can't serve mixed versions
   const SUPPORT_LTC = 'ltc1qp8sk8ku69rng7y5sfprs23767vhyksnlzpf98l';
   const SUPPORT_NOW = 'https://nowpayments.io/donation/Dono';
 
@@ -990,17 +990,21 @@
       });
     })();
     $('#btnDmca').addEventListener('click', () => { const d = $('#dmcaModal'); if (!d.open) d.showModal(); });
-    /* "Search both categories" switch + its (i) hint */
-    const tip = $('#allTip'), info = $('#allInfo');
-    let pinned = false; /* tapped open: stays until tapped again, Esc, or a tap elsewhere. Hovering only previews it. */
-    const showTip = (on) => { tip.hidden = !on; info.setAttribute('aria-expanded', String(on)); if (!on) pinned = false; };
+    /* (i) hints: "Merge" and "Music". Tapped open = stays until tapped again, Esc, or a tap elsewhere; hovering only previews. */
+    function wireTip(info, tip, scope) {
+      let pinned = false;
+      const showTip = (on) => { tip.hidden = !on; info.setAttribute('aria-expanded', String(on)); if (!on) pinned = false; };
+      info.addEventListener('click', (e) => { e.stopPropagation(); pinned = !pinned; showTip(pinned); pinned = !tip.hidden && pinned; });
+      info.addEventListener('mouseenter', () => { if (tip.hidden) showTip(true); });
+      info.addEventListener('mouseleave', () => { if (!pinned) showTip(false); });
+      info.addEventListener('blur', () => showTip(false));
+      document.addEventListener('click', (e) => { if (!tip.hidden && !e.target.closest(scope)) showTip(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) showTip(false); });
+      return showTip;
+    }
+    wireTip($('#allInfo'), $('#allTip'), '#allRow');
+    wireTip($('#musicInfo'), $('#musicTip'), '#musicRow');
     $('#allToggle').addEventListener('click', () => go({ all: !state.all }, 'replace'));
-    info.addEventListener('click', (e) => { e.stopPropagation(); pinned = !pinned; showTip(pinned); pinned = !tip.hidden && pinned; });
-    info.addEventListener('mouseenter', () => { if (tip.hidden) showTip(true); });
-    info.addEventListener('mouseleave', () => { if (!pinned) showTip(false); });
-    info.addEventListener('blur', () => showTip(false));
-    document.addEventListener('click', (e) => { if (!tip.hidden && !e.target.closest('#allRow')) showTip(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) showTip(false); });
     typer.init();
     pwa.init();
 

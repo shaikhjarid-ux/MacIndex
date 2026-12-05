@@ -5,10 +5,16 @@
 (function () {
   'use strict';
   if (!window.Audio) return;
-  var root = document.documentElement, VOL = 0.22, FADE = 1000;
+  var root = document.documentElement, MAXV = 0.6, FADE = 1000;
+  var vs = document.getElementById('musicVol'), VOL = 0.22, pct = 37;
+  try { var sv = parseInt(localStorage.getItem('macindex.vol'), 10); if (sv >= 0 && sv <= 100) pct = sv; } catch (_) { /* default */ }
+  VOL = pct / 100 * MAXV;
   var started = false, tracks = {}, KEY = 'macindex.music', sw = document.getElementById('musicToggle');
-  var enabled = true; try { enabled = localStorage.getItem(KEY) !== '0'; } catch (_) { /* default on */ }
-  function paint() { if (sw) sw.setAttribute('aria-checked', String(enabled)); }
+  var enabled = false; try { enabled = localStorage.getItem(KEY) === '1'; } catch (_) { /* default off */ }
+  function paint() {
+    if (sw) sw.setAttribute('aria-checked', String(enabled));
+    if (vs) { vs.disabled = !enabled; vs.value = String(pct); vs.style.setProperty('--p', pct + '%'); }
+  }
   paint();
   function mk(name) {
     var a = document.createElement('audio');
@@ -23,7 +29,7 @@
     a._f = setInterval(function () {
       var k = Math.min(1, (Date.now() - t0) / FADE);
       a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
-      if (k >= 1) { clearInterval(a._f); if (done) done(); }
+      if (k >= 1) { clearInterval(a._f); a._f = 0; if (done) done(); }
     }, 40);
   }
   function play(a) { var p = a.play(); if (p && p.catch) p.catch(noop); }
@@ -43,6 +49,12 @@
   }
   function gesture() { if (!enabled) return; if (!started) begin(); else if (tracks[theme()].paused && !document.hidden) sync(); }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (n) { document.addEventListener(n, gesture, true); });
+  if (vs) vs.addEventListener('input', function () {
+    pct = parseInt(vs.value, 10) || 0; VOL = pct / 100 * MAXV; vs.style.setProperty('--p', pct + '%');
+    try { localStorage.setItem('macindex.vol', String(pct)); } catch (_) { /* ignore */ }
+    var a = tracks[theme()];
+    if (a) { clearInterval(a._f); a._f = 0; a.volume = VOL; }
+  });
   if (sw) sw.addEventListener('click', function (e) {
     e.stopPropagation();
     enabled = !enabled; paint();

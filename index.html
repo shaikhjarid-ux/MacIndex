@@ -37,9 +37,9 @@
   <meta name="twitter:image:alt" content="MacIndex: search Mac software and games across hand-picked sites.">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='9' fill='%23151922' stroke='%235B63F5' stroke-width='1.5'/%3E%3Ccircle cx='18' cy='18' r='8.5' fill='none' stroke='%239AA0FF' stroke-width='3'/%3E%3Crect x='12.5' y='13.5' width='11' height='9' rx='1.8' fill='%235B63F5'/%3E%3Crect x='12.5' y='13.5' width='11' height='3' rx='1.5' fill='%23C9CDFF'/%3E%3Cpath d='M24.5 24.5L31.5 31.5' stroke='%239AA0FF' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-  <script src="theme.js?v=20261227"></script>
-  <link rel="stylesheet" href="tokens.css?v=20261227">
-  <link rel="stylesheet" href="styles.css?v=20261227">
+  <script src="theme.js?v=20261229"></script>
+  <link rel="stylesheet" href="tokens.css?v=20261229">
+  <link rel="stylesheet" href="styles.css?v=20261229">
 </head>
 <body class="is-hero">
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -99,11 +99,14 @@
 
       <div class="chips" id="chips" role="group" aria-label="Quick refinements"></div>
       <div class="suggest" id="suggest" role="group" aria-label="Example searches"></div>
-      <div class="musicrow">
-        <button type="button" id="musicToggle" class="switch" role="switch" aria-checked="true">
+      <div class="musicrow" id="musicRow">
+        <button type="button" id="musicToggle" class="switch" role="switch" aria-checked="false" aria-label="Music on or off">
           <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
           <span class="switch-label">Music</span>
         </button>
+        <button type="button" id="musicInfo" class="info-btn" aria-label="About the music" aria-expanded="false" aria-controls="musicTip"><span class="info-dot" aria-hidden="true">i</span></button>
+        <input type="range" id="musicVol" class="vol" min="0" max="100" step="1" value="37" aria-label="Music volume">
+        <div id="musicTip" class="tip" role="tooltip" hidden>Quiet background music that loops. Use the slider to change the volume, or switch it off.</div>
       </div>
     </div>
   </header>
@@ -215,11 +218,11 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <noscript><p class="noscript">MacIndex needs JavaScript to run.</p></noscript>
-  <script src="lib.js?v=20261227"></script>
-  <script src="analytics.js?v=20261227"></script>
-  <script src="fx.js?v=20261227" defer></script>
-  <script src="eggs.js?v=20261227" defer></script>
-  <script src="music.js?v=20261227" defer></script>
-  <script src="app.js?v=20261227" defer></script>
+  <script src="lib.js?v=20261229"></script>
+  <script src="analytics.js?v=20261229"></script>
+  <script src="fx.js?v=20261229" defer></script>
+  <script src="eggs.js?v=20261229" defer></script>
+  <script src="music.js?v=20261229" defer></script>
+  <script src="app.js?v=20261229" defer></script>
 </body>
 </html>
